@@ -160,7 +160,7 @@ body.en #app{word-break:normal}
 .world.skipped{opacity:.7}
 .tierhead{display:flex;align-items:center;gap:10px;margin:24px 0 10px}
 .tierhead b{font-family:var(--font-d);font-weight:400;font-size:18px}
-.tierhead .ln{flex:1;height:2px;background:var(--line);border-radius:2px}
+.tierhead .rule{flex:1;height:2px;background:var(--line);border-radius:2px}
 .tierhead .num{background:var(--ink);color:var(--bg);border-radius:999px;font-size:12px;padding:2px 9px;font-weight:700}
 .tierdesc{margin:-4px 0 10px}
 

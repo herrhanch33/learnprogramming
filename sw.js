@@ -1,8 +1,8 @@
 // 학습 허브 서비스 워커. 페이지·콘텐츠: 네트워크 먼저 (업데이트가 바로 보여요), 오프라인이면 저장된 것.
 // 콘텐츠를 바꾸면 CACHE 이름의 숫자를 올려주세요.
-const CACHE = 'learnhub-1';
+const CACHE = 'learnhub-2';
 const CORE = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
-  './content/u01-thinking.js','./content/u02-python.js','./content/u03-data.js','./content/u04-tools.js','./content/u05-math.js','./content/u06-robot.js','./content/u07-ros.js','./content/u08-ai.js','./content/u09-vision.js','./content/u10-cpp.js'];
+  './style.css','./i18n.js','./content/u01-thinking.js','./content/u02-python.js','./content/u03-data.js','./content/u04-tools.js','./content/u05-math.js','./content/u06-robot.js','./content/u07-ros.js','./content/u08-ai.js','./content/u09-vision.js','./content/u10-cpp.js','./content/u11-dsa.js','./content/u12-linux.js','./content/u13-ros2pro.js','./content/u14-mlpro.js','./content/u15-edge.js','./content/u16-sensors.js','./content/u17-cpppro.js','./content/u18-aicode.js','./content/en/u01.js','./content/en/u02.js','./content/en/u03.js','./content/en/u04.js','./content/en/u05.js','./content/en/u06.js','./content/en/u07.js','./content/en/u08.js','./content/en/u09.js','./content/en/u10.js','./content/en/u11.js','./content/en/u12.js','./content/en/u13.js','./content/en/u14.js','./content/en/u15.js','./content/en/u16.js','./content/en/u17.js','./content/en/u18.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

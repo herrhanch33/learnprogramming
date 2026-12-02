@@ -326,7 +326,7 @@ function vLearn() {
   [1, 2].forEach(tier => {
     const us = UNITS.filter(u => u.track === tr && u.tier === tier);
     if (!us.length) return;
-    h += `<div class="tierhead"><span class="num">${tier}</span><b>${esc(TIERS[tier].name())}</b><span class="ln"></span></div>
+    h += `<div class="tierhead"><span class="num">${tier}</span><b>${esc(TIERS[tier].name())}</b><span class="rule"></span></div>
       <p class="muted tierdesc">${esc(TIERS[tier].desc())}</p><ul class="list">` + us.map(u => worldCard(u, nx && nx.unit === u)).join('') + `</ul>`;
   });
   return h;

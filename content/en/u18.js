@@ -64,5 +64,37 @@ LP.en({
       { q: "The biggest reason knowing the basics (QoS, quantization…) helps when working with AI?", o: ["You can write precise requests and judge whether results are right", "You no longer need AI", "You type faster", "It doesn't help"], ex: "You need the concepts to **ask, doubt and verify**." }
     ],
     mission: "Pick the next task you'll give an AI and write the request first, filling in all four boxes: goal, constraints, done-when, show-me."
+  },
+  u18l5: {
+    title: "The 80% after building: evals and feedback loops",
+    learn: [
+      { h: "20% building, 80% everything after", b: "Building an AI feature the first time is about **20%** of the development time. The other **80%** comes after you ship:\n• **Evals**: measuring with numbers whether it works\n• **Feedback loops**: getting the cases it got wrong in the field back into development\n• Finding and fixing edge cases\nWith agents, a prototype takes an hour. So **the difference is made in the 80% that follows**.", tip: "Source: a talk by a former OpenAI Codex engineer, summarized on GeekNews (news.hada.io/topic?id=38169)." },
+      { h: "Eval = answer key + metric + repeat", b: "A good eval has three parts:\n1) **Eval set**: typical cases from the field + hard cases (night, steam, reflections…)\n2) **Metric**: what 'better' means, as a number (recall, false alarms, latency in ms)\n3) **Run it the same way every time**: whenever the model or code changes\nInstead of 'it seems better', you should be able to say **'recall on the eval set went from 0.91 → 0.95'**.", code: "# the habit: run the same eval on every change\npython eval.py --set field_cases_v3 --model new.onnx\n# recall 0.95  false_alarms/day 1.2  p95_latency 38ms" },
+      { h: "Don't do the work; build the system that does it", b: "What great engineers have in common is **removing friction**: checks done by hand every time, slow test environments, field feedback that never reaches the dev team.\nWorking with agents multiplies this. Cut QA time by 10% and **every agent's work** speeds up with it.\nAsk **'how do I make this happen automatically?'** before 'how do I do this myself?'" }
+    ],
+    quiz: [
+      { q: "In the talk, where does 80% of AI development time go?", o: ["Evals, feedback loops and edge cases after shipping", "Building the first prototype", "Reading model papers", "Picking UI colors"], ex: "Prototypes come fast. **The real work comes after.**" },
+      { q: "The best way to show a new detection model is 'better'?", o: ["Recall on the field eval set went 0.91 → 0.95, false alarms unchanged", "The demo video looks cooler", "The AI said it improved", "The file got bigger"], ex: "The same **eval set**, a fixed **metric**, **numbers** you can compare." },
+      { q: "An eval set should contain only easy cases.", ex: "You need **hard cases** (night, steam, reflections) to see the weak spots." },
+      { q: "Put the field feedback loop in order", lines: ["Collect the cases it got wrong in the field", "Add them to the eval set", "Fix the model or the code", "Rerun the same eval and compare"], ex: "Wrong cases have to **come back into the eval set**, or the same mistake repeats." },
+      { q: "Which is closest to 'agent-first thinking'?", o: ["Turn a log check you do by hand every time into an automatic check script", "Do everything yourself", "Never check the agent's results", "Add more meetings"], ex: "Build **the system that does the work** and both people and agents get faster." }
+    ],
+    mission: "Write down one check you repeat by hand every week at work. What would it take (a script, an eval set, an alert) to make it automatic?"
+  },
+  u18l6: {
+    title: "Showing what you can do",
+    learn: [
+      { h: "Depth over count", b: "Making 10 projects is easy now, so **the count doesn't set you apart**.\nInstead, dig **deep into one problem** that has real users:\n• What data and which metric did you judge it by?\n• What did you try, and why did you pick that (and not the alternatives)?\n• Which edge cases did you find?\nInterviewers ask **'why did you build it that way?'** more than 'did you use multi-agent?'" },
+      { h: "Resume lines: XYZ", b: "**Accomplished X, as measured by Y, by doing Z.**\n😕 Was responsible for robot data validation\n🙂 **Caught bad logs before deployment** (X) by automating data-schema validation, cutting weekly manual checks from **N hours → 0** (Y), by **designing the validation script and CI step myself** (Z)\nAlways separate the team's result from **what you did**. That tells the interviewer where to dig.", tip: "Can't remember the numbers? Start logging them now. Test distance (km), robot count, hours, false alarms: all numbers." },
+      { h: "Three things that stand out in interviews", b: "1) **Context first**: the interviewer isn't your teammate. Go problem → alternatives → why you chose → what you learned.\n2) **Explain simply**: don't list jargon; explain it like you would to a child (the Feynman way). Be ready for deep questions on every skill on your resume.\n3) **Teach the interviewer one thing**: something you only know from the field (e.g. why steelworks thermal cameras get fooled by steam).\nIn coding tests, **confidence solving common problems within an hour**, plus system design, matters more and more than memorizing hard ones." }
+    ],
+    quiz: [
+      { q: "In an XYZ resume line, what is Y?", o: ["The metric (number) the result was measured by", "The company name", "A list of languages used", "The team size"], ex: "**X** result, **Y** metric, **Z** what you did." },
+      { q: "The best resume line?", o: ["Cut thermal false alarms from 12 to 2 per day by building a filter that drops frames during FFC", "In charge of camera work", "Performed various tasks using AI", "Worked hard and learned a lot"], ex: "It has the result + a number + **what you did**." },
+      { q: "Now that AI makes prototypes fast, posting lots of similar demo projects is the strongest portfolio.", ex: "Count is easy to fake. **Depth on one problem** and the reasons behind your decisions make the difference." },
+      { q: "Order for explaining a project in an interview", lines: ["What the problem was (context)", "The alternatives you considered", "Which one you picked and why", "The result and what you learned"], ex: "Jump straight into details (cache, queue size…) and the interviewer **loses the context**." },
+      { q: "Why do coding basics still matter when agents write the code?", o: ["You must judge whether an approach is right to evaluate and direct agents", "Agents are going away soon", "For typing speed", "They don't"], ex: "That's this whole world's point. **To judge, you have to know.**" }
+    ],
+    mission: "Pick one line from your resume (or your Germany application) and rewrite it as XYZ. If there's no number, go find that number this week."
   }
 });
