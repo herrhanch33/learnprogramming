@@ -18,12 +18,12 @@ const TRACKS = [
 const TIERS = {
   eng: { 1: { name: () => t('tier1'), desc: () => t('tier1d') }, 2: { name: () => t('tier2'), desc: () => t('tier2d') } },
   think: { 1: { name: () => t('thinkT1'), desc: () => t('thinkT1d') }, 2: { name: () => t('thinkT2'), desc: () => t('thinkT2d') } },
-  job: { 1: { name: () => t('jobT1'), desc: () => t('jobT1d') }, 2: { name: () => t('jobT1'), desc: () => t('jobT1d') } }
+  job: { 1: { name: () => t('jobT1'), desc: () => t('jobT1d') }, 2: { name: () => t('jobT2'), desc: () => t('jobT2d') } }
 };
 const COLORS = { u1: '#7b61ff', u2: '#2f9e44', u3: '#1c7ed6', u4: '#5c6b7a', u5: '#e8590c', u6: '#0ca678', u7: '#3b5bdb', u8: '#c2255c',
   u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4',
   m1: '#1971c2', m2: '#c2410c', m3: '#6741d9', m4: '#087f5b',
-  j1: '#2b8a3e', j2: '#1864ab', j3: '#5f3dc4', j4: '#c2255c', j5: '#e8590c', j6: '#0b7285', j7: '#a61e4d', j8: '#e67700' };
+  j1: '#2b8a3e', j2: '#1864ab', j3: '#5f3dc4', j4: '#c2255c', j5: '#e8590c', j6: '#0b7285', j7: '#a61e4d', j8: '#e67700', j9: '#495057' };
 // 세 앱이 같은 사이트(herrhanch33.github.io)의 옆 폴더라서 진도를 함께 읽을 수 있어요.
 const SIB = /\/learnprogramming\//.test(location.pathname) ? '../' : 'https://herrhanch33.github.io/';
 const SIBLINGS = {
@@ -176,15 +176,17 @@ const pathOn = () => !!(S.path && S.path.on);
 const rateOf = id => (S.path && S.path.rate ? S.path.rate[id] : undefined);
 const topicStats = tp => { const d = tp.ls.filter(isDone).length; return { n: tp.ls.length, d, pct: tp.ls.length ? Math.round(d / tp.ls.length * 100) : 0 }; };
 // 경로에 드는 레슨: 면접 전(core) 주제 먼저, 그다음 있으면 좋은(nice) 주제. 나중(later) 주제는 세지 않아요.
-function pathLessons() {
+function pathLessons(groups) {
   const seen = {}, out = [];
-  ['core', 'nice'].forEach(g => TOPICS.forEach(tp => {
+  (groups || ['core', 'nice']).forEach(g => TOPICS.forEach(tp => {
     if (tp.g !== g || rateOf(tp.id) === 2) return;
     tp.ls.forEach(l => { if (!seen[l.id] && !isSkipped(l.unit)) { seen[l.id] = 1; out.push(l); } });
   }));
   return out;
 }
-function pathStats() { const ls = pathLessons(), d = ls.filter(isDone).length; return { n: ls.length, d, left: ls.length - d, pct: ls.length ? Math.round(d / ls.length * 100) : 0 }; }
+function pathStats(groups) { const ls = pathLessons(groups), d = ls.filter(isDone).length; return { n: ls.length, d, left: ls.length - d, pct: ls.length ? Math.round(d / ls.length * 100) : 0 }; }
+// 화면에는 '면접 전에' 묶음의 진도를 먼저 보여줘요. 그 묶음을 끝내면 경로 전체로 바뀌어요.
+function shownStats() { const c = pathStats(['core']); return c.left ? Object.assign(c, { core: 1 }) : pathStats(); }
 function inPath(l) { return pathOn() && pathLessons().includes(l); }
 function nextOnPath() { return pathOn() ? pathLessons().find(l => !isDone(l)) || null : null; }
 function setRate(id, k) {
@@ -225,7 +227,8 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ 
 // **굵게**, `코드`, 줄바꿈
 function md(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
 const plain = s => String(s || '').replace(/\*\*/g, '');
-const codeBlock = c => c ? '<pre class="code"><code>' + esc(c) + '</code></pre>' : '';
+// wrap: 코드가 아니라 읽는 글(보고서, 말하기 예)일 때 줄을 접어서 보여줘요.
+const codeBlock = (c, wrap) => c ? '<pre class="code' + (wrap ? ' wrap' : '') + '"><code>' + esc(c) + '</code></pre>' : '';
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function stars(n, max = 3) { let s = ''; for (let i = 0; i < max; i++) s += i < n ? '★' : '<span class="off">★</span>'; return '<span class="stars" aria-label="' + n + '/' + max + '">' + s + '</span>'; }
 const ring = (p, c, inner, sz = 52) => `<span class="ring" style="--p:${p};--c:${c};--sz:${sz}px" aria-hidden="true"><span>${inner}</span></span>`;
@@ -358,9 +361,9 @@ function vHome() {
     if (!S.path) {
       h += `<button class="cta gold" data-act="map"><span class="big" aria-hidden="true">🗺️</span><span><span class="cta-main">${esc(t('mapCta'))}</span><span class="cta-sub">${esc(t('mapCtaSub', { n: TOPICS.filter(x => x.g === 'core').length }))}</span></span></button>`;
     } else {
-      const ps = pathStats();
+      const ps = shownStats();
       h += `<button class="card pathcard" data-act="map"><span class="row"><b>🗺️ ${esc(t('mapMine'))}</b><span class="spacer"></span><span class="tag">${ps.d} / ${ps.n}</span></span>
-        <span class="bar" aria-hidden="true"><i style="width:${ps.pct}%"></i></span><span class="m">${esc(pathOn() ? (ps.left ? t('mapLeft', { n: ps.left, w: Math.ceil(ps.left / 5) }) : t('mapAllDone')) : t('mapOff'))}</span></button>`;
+        <span class="bar" aria-hidden="true"><i style="width:${ps.pct}%"></i></span><span class="m">${esc(pathOn() ? (ps.left ? t(ps.core ? 'mapLeftCore' : 'mapLeft', { n: ps.left, w: Math.ceil(ps.left / 5), w2: Math.ceil(ps.left / 10) }) : t('mapAllDone')) : t('mapOff'))}</span></button>`;
     }
   }
   // 지도가 있으면 실력 진단은 '나' 탭에만 둬요 (오늘 화면에는 할 일 하나만).
@@ -480,11 +483,11 @@ function vUnit() {
 /* ----- 지도 ----- */
 const RATE_KEY = ['rate0', 'rate1', 'rate2'], RATE_CLS = ['new', 'shaky', 'known'];
 function vMap() {
-  const ps = pathStats(), marked = TOPICS.filter(tp => rateOf(tp.id) != null).length;
+  const ps = shownStats(), marked = TOPICS.filter(tp => rateOf(tp.id) != null).length;
   let h = topBar(t('mapT'), true);
   h += `<section class="unithero pop" style="--c:#0f766e"><span class="uicon" aria-hidden="true">🗺️</span><h2>${esc(pathName())}</h2>
     <div class="hsub">${esc(PATH.src[LANG] || PATH.src.ko || '')}</div>`;
-  if (S.path) h += `<div class="xpbar"><i style="width:${ps.pct}%"></i></div><div class="hsub" style="margin-top:6px">${esc(t('mapProg', { d: ps.d, n: ps.n }))}${ps.left ? ' · ' + esc(t('mapPace', { w: Math.ceil(ps.left / 5), w2: Math.ceil(ps.left / 10) })) : ''}</div>`;
+  if (S.path) h += `<div class="xpbar"><i style="width:${ps.pct}%"></i></div><div class="hsub" style="margin-top:6px">${esc(t(ps.core ? 'mapProgCore' : 'mapProg', { d: ps.d, n: ps.n }))}${ps.left ? ' · ' + esc(t('mapPace', { w: Math.ceil(ps.left / 5), w2: Math.ceil(ps.left / 10) })) : ''}</div>`;
   h += `</section><div class="card calm">${md(t(S.path ? 'mapHow2' : 'mapHow'))}</div>`;
   const GROUPS = [['core', 'mapCore', 'mapCoreD'], ['nice', 'mapNice', 'mapNiceD'], ['later', 'mapLater', 'mapLaterD']];
   GROUPS.forEach(([g, k, kd], gi) => {
@@ -747,7 +750,7 @@ function vLearnCard() {
   let h = topBar(`${u.icon} ${l.title}`, true);
   h += `<div class="prog"><i style="width:${Math.round(Q.card / (n + 1) * 100)}%"></i></div>`;
   h += `<article class="lcard pop" style="border-top:6px solid ${u.color}"><span class="badge" style="color:${u.color};background:color-mix(in srgb,${u.color} 12%,transparent)">${esc(t('concept', { i: Q.card + 1, n }))}${l.alt ? ' · ' + esc(l.alt) : ''}</span>
-    <h2>${md(c.h)}</h2>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code)}
+    <h2>${md(c.h)}</h2>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code, c.wrap)}
     ${runCode(c, u) ? `<button class="runbtn" data-act="runCard">${esc(t('runTry'))}</button>` : ''}
     ${c.tip ? `<div class="tipbox">💡 ${md(c.tip)}</div>` : ''}
     <button class="askbtn" data-act="askCard">${esc(t('easier'))}</button></article>`;
@@ -1191,7 +1194,7 @@ function renderSheet() {
   } else if (sheet.kind === 'notes') {
     const l = LBY[sheet.lessonId];
     h += `<p class="muted" style="margin-top:0">${l.unit.icon} ${esc(l.unit.title)}</p>` + l.learn.map((c, i) => `<article class="note"${i === sheet.focus ? ' data-focus="1"' : ''}>
-      <h4>${md(c.h)}</h4>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code)}${c.tip ? `<div class="tipbox">💡 ${md(c.tip)}</div>` : ''}</article>`).join('');
+      <h4>${md(c.h)}</h4>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code, c.wrap)}${c.tip ? `<div class="tipbox">💡 ${md(c.tip)}</div>` : ''}</article>`).join('');
     if (!Q && unlocked(l)) h += `<button class="ghost" data-act="lesson" data-id="${l.id}">${esc(t(isDone(l) ? 'notesRedo' : 'notesStart'))}</button>`;
   } else if (sheet.kind === 'run') {
     h += `<p class="muted" style="margin-top:0">${esc(t('runD'))}</p>

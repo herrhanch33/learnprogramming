@@ -333,3 +333,5 @@ pre.code.out::before{content:'>>>';display:block;opacity:.45;font-size:12px;marg
 .pts li{margin:6px 0;line-height:1.5}
 div.hit{cursor:default}
 .seg button small{font-size:11px}
+
+pre.code.wrap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6}

@@ -2,6 +2,8 @@
 // 월드에 run: true 가 있으면 그 월드의 코드에 "직접 실행해보기"가 붙어요.
 // 조각 코드는 pre(앞에 붙일 줄)를 주거나 run: false 로 버튼을 빼세요. 버그 찾기 문제는 일부러 에러가 나요.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+// 파일을 쓰는 예제가 저장소를 어지럽히지 않게 임시 폴더에서 돌려요.
+const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'pycheck-'));
 const root = path.join(__dirname, '..');
 global.LP = { units: [], tr: {}, unit(u) { this.units.push(u); }, en(o) { Object.assign(this.tr, o); } };
 for (const f of fs.readdirSync(path.join(root, 'content')).filter(f => f.endsWith('.js')).sort()) require(path.join(root, 'content', f));
@@ -18,7 +20,7 @@ let n = 0, bad = 0;
 function test(id, x, u, code) {
   const src = runCode(x, u, code); if (!src) return;
   n++;
-  const r = spawnSync('python3', ['-I', '-c', src], { encoding: 'utf8', timeout: 5000, input: '5\n5\n5\n' });
+  const r = spawnSync('python3', ['-I', '-c', src], { encoding: 'utf8', timeout: 5000, input: '5\n5\n5\n', cwd: TMP });
   const failed = r.status !== 0;
   if (x.t === 'bug') { if (!failed) console.log(`  (참고) ${id}: 버그 찾기 문제인데 에러 없이 끝나요 (결과가 틀리는 버그일 수 있어요)`); return; }
   if (failed) { bad++; console.log(`✗ ${id}: ${(r.stderr || 'timeout').trim().split('\n').pop()}`); }
