@@ -1,6 +1,6 @@
 // 월드 2 · Python 첫걸음
 LP.unit({
-  id: "u2", icon: "🐍", title: "Python 첫걸음", en: "Python Basics",
+  id: "u2", run: true, icon: "🐍", title: "Python 첫걸음", en: "Python Basics",
   why: "가장 쉬운 언어로 프로그래밍의 6가지 기본 블록 익히기",
   lessons: [
     {
@@ -55,13 +55,13 @@ LP.unit({
       id: "u2l4", title: "조건문 if", en: "if / elif / else",
       learn: [
         { h: "갈림길 만들기", b: "**조건문(if)**은 조건이 참일 때만 코드를 실행해요.\n줄 끝의 `:`와 **들여쓰기(4칸)**가 중요해요. 들여쓴 부분이 'if 안쪽'이에요.", code: "distance = 0.3\nif distance < 0.5:\n    print(\"멈춰!\")\nprint(\"끝\")" },
-        { h: "elif, else", b: "위에서부터 검사해서 **처음 참인 하나만** 실행해요.", code: "if battery > 50:\n    print(\"정상\")\nelif battery > 20:\n    print(\"절약 모드\")\nelse:\n    print(\"충전하러 가기\")" },
+        { h: "elif, else", b: "위에서부터 검사해서 **처음 참인 하나만** 실행해요.", pre: "battery = 35", code: "if battery > 50:\n    print(\"정상\")\nelif battery > 20:\n    print(\"절약 모드\")\nelse:\n    print(\"충전하러 가기\")" },
         { h: "들여쓰기가 문법이다", b: "다른 언어는 `{ }`로 묶지만 Python은 **들여쓰기**로 묶어요.\n들여쓰기가 틀리면 `IndentationError`가 나요.", tip: "에디터에서 Tab 대신 스페이스 4칸을 쓰는 게 표준(PEP 8)이에요." }
       ],
       quiz: [
-        { t: "mc", q: "battery = 30 일 때 출력은?", code: "if battery > 50:\n    print(\"정상\")\nelif battery > 20:\n    print(\"절약 모드\")\nelse:\n    print(\"충전\")", o: ["절약 모드", "정상", "충전", "절약 모드, 충전"], a: 0, ex: "30 > 50 거짓, 30 > 20 참 → **절약 모드** 하나만." },
+        { t: "mc", q: "battery = 30 일 때 출력은?", pre: "battery = 30", code: "if battery > 50:\n    print(\"정상\")\nelif battery > 20:\n    print(\"절약 모드\")\nelse:\n    print(\"충전\")", o: ["절약 모드", "정상", "충전", "절약 모드, 충전"], a: 0, ex: "30 > 50 거짓, 30 > 20 참 → **절약 모드** 하나만." },
         { t: "bug", q: "에러가 나는 줄을 찾아보세요.", lines: ["speed = 3", "if speed > 2", "    print(\"빠름\")"], a: 1, ex: "if 줄 끝에 **콜론 `:`**이 빠졌어요." },
-        { t: "mc", q: "x = 10 일 때 출력되는 줄 수는?", code: "if x > 5:\n    print(\"A\")\nif x > 8:\n    print(\"B\")\nelse:\n    print(\"C\")", o: ["2줄 (A, B)", "1줄 (A)", "3줄", "1줄 (C)"], a: 0, ex: "if가 **두 개 따로** 있어요. 각각 검사해서 A, B 출력." },
+        { t: "mc", q: "x = 10 일 때 출력되는 줄 수는?", pre: "x = 10", code: "if x > 5:\n    print(\"A\")\nif x > 8:\n    print(\"B\")\nelse:\n    print(\"C\")", o: ["2줄 (A, B)", "1줄 (A)", "3줄", "1줄 (C)"], a: 0, ex: "if가 **두 개 따로** 있어요. 각각 검사해서 A, B 출력." },
         { t: "tf", q: "if-elif-else 묶음에서는 조건이 여러 개 참이어도 하나만 실행된다.", a: true, ex: "위에서부터 **처음 참인 것 하나**만 실행돼요." },
         { t: "order", q: "'거리가 0.5 미만이면 정지, 아니면 전진' 코드를 맞춰보세요.", lines: ["if distance < 0.5:", "    stop()", "else:", "    go_forward()"], ex: "if → 안쪽 → else → 안쪽. 들여쓰기로 묶음을 표현해요." }
       ],

@@ -1,20 +1,20 @@
 // 월드 11 · 알고리즘과 자료구조 (2단계)
 LP.unit({
-  id: "u11", tier: 2, icon: "🧮", title: "알고리즘과 자료구조", en: "Algorithms & Data Structures",
+  id: "u11", run: true, tier: 2, icon: "🧮", title: "알고리즘과 자료구조", en: "Algorithms & Data Structures",
   why: "느린 코드를 알아보고, 석사·면접에서 꼭 묻는 기본기 다지기",
   lessons: [
     {
       id: "u11l1", title: "빠른 코드, 느린 코드: Big-O", en: "Big-O & Binary Search",
       learn: [
         { h: "Big-O = 데이터가 커지면 얼마나 느려지나", b: "**Big-O**는 입력 크기 n이 커질 때 시간이 **어떤 모양으로 늘어나는지**를 나타내요.\n`O(1)`: n과 상관없이 일정\n`O(n)`: n에 비례\n`O(n²)`: n이 10배면 100배\n`O(log n)`: n이 2배가 돼도 한 단계만 늘어요", tip: "정확한 초가 아니라 **늘어나는 모양**을 봐요. 로그 1만 줄과 1,000만 줄의 차이가 여기서 나와요." },
-        { h: "반복문 안의 반복문 = O(n²)", b: "모든 쌍을 비교하면 n×n번 일해요.\n점 1,000개면 100만 번, 점 10만 개(라이다 한 프레임쯤)면 100억 번이에요.", code: "for a in points:\n    for b in points:\n        if dist(a, b) < 0.1:\n            near += 1" },
+        { h: "반복문 안의 반복문 = O(n²)", run: false, b: "모든 쌍을 비교하면 n×n번 일해요.\n점 1,000개면 100만 번, 점 10만 개(라이다 한 프레임쯤)면 100억 번이에요.", code: "for a in points:\n    for b in points:\n        if dist(a, b) < 0.1:\n            near += 1" },
         { h: "이진 탐색 = O(log n)", b: "**정렬된** 목록이면 가운데를 보고 절반을 버리는 걸 반복해요. 100만 개도 약 20번이면 찾아요.\n파이썬에는 `bisect` 모듈이 있어요.", code: "import bisect\ntimes = [0.0, 0.1, 0.2, 0.3, 0.4]  # 정렬된 타임스탬프\ni = bisect.bisect_left(times, 0.25)  # → 3" }
       ],
       quiz: [
         { t: "mc", q: "n이 10배 커지면 `O(n²)` 알고리즘의 시간은 대략?", o: ["100배", "10배", "2배", "그대로"], a: 0, ex: "(10n)² = 100n². **제곱**으로 늘어요." },
         { t: "mc", q: "정렬된 100만 개 목록에서 이진 탐색은 대략 몇 번 비교할까요?", o: ["약 20번", "약 1,000번", "약 50만 번", "약 100만 번"], a: 0, ex: "2²⁰ ≈ 100만. 매번 절반을 버리니 **log₂ n**번이에요." },
         { t: "tf", q: "이진 탐색은 정렬되지 않은 리스트에서도 그대로 쓸 수 있다.", a: false, ex: "'가운데보다 크면 오른쪽에 있다'는 보장이 있어야 해요. **정렬**이 전제예요." },
-        { t: "mc", q: "`seen`이 리스트일 때 이 코드의 시간 복잡도는?", code: "for x in data:\n    if x in seen:\n        dup += 1\n    seen.append(x)", o: ["O(n²)", "O(n)", "O(log n)", "O(1)"], a: 0, ex: "리스트의 `in`은 하나씩 훑는 **O(n)**. 그걸 n번 하니 O(n²). 다음 레슨에서 set으로 O(n)까지 줄여요." },
+        { t: "mc", q: "`seen`이 리스트일 때 이 코드의 시간 복잡도는?", run: false, code: "for x in data:\n    if x in seen:\n        dup += 1\n    seen.append(x)", o: ["O(n²)", "O(n)", "O(log n)", "O(1)"], a: 0, ex: "리스트의 `in`은 하나씩 훑는 **O(n)**. 그걸 n번 하니 O(n²). 다음 레슨에서 set으로 O(n)까지 줄여요." },
         { t: "fill", q: "리스트 맨 앞에서 꺼내는 `list.pop(0)`은 ___ 예요. 뒤의 원소를 전부 한 칸씩 당겨야 하거든요.", o: ["O(n)", "O(1)", "O(log n)", "O(n²)"], a: 0, ex: "그래서 큐는 `collections.deque`를 써요. `popleft()`는 O(1)이에요." }
       ],
       mission: "내 스크립트나 회사 코드에서 반복문 안에 반복문이 있는 곳을 하나 찾아, 데이터가 10배 많아지면 얼마나 느려질지 적어보세요."
@@ -40,7 +40,7 @@ LP.unit({
       learn: [
         { h: "스택 = 접시 쌓기 (LIFO)", b: "마지막에 넣은 걸 먼저 꺼내요 (**L**ast **I**n **F**irst **O**ut).\n되돌리기(undo), 함수 호출, 깊이 우선 탐색(DFS)이 스택이에요.", code: "stack = []\nstack.append('a')\nstack.append('b')\nstack.pop()  # 'b'" },
         { h: "큐 = 줄 서기 (FIFO)", b: "먼저 온 게 먼저 나가요 (**F**irst **I**n **F**irst **O**ut).\n센서 데이터 버퍼, 작업 대기열, 너비 우선 탐색(BFS)이 큐예요.", code: "from collections import deque\nq = deque()\nq.append('frame1')\nq.append('frame2')\nq.popleft()  # 'frame1'" },
-        { h: "고정 길이 버퍼: deque(maxlen=N)", b: "최근 N개만 남기고 오래된 건 자동으로 버려요. 최근 10프레임 평균, 최근 100줄 로그 같은 **링 버퍼**에 딱이에요.\nROS 2 QoS의 `depth`도 같은 생각이에요.", code: "recent = deque(maxlen=3)\nfor v in [1, 2, 3, 4]:\n    recent.append(v)\nprint(list(recent))  # [2, 3, 4]" }
+        { h: "고정 길이 버퍼: deque(maxlen=N)", pre: "from collections import deque", b: "최근 N개만 남기고 오래된 건 자동으로 버려요. 최근 10프레임 평균, 최근 100줄 로그 같은 **링 버퍼**에 딱이에요.\nROS 2 QoS의 `depth`도 같은 생각이에요.", code: "recent = deque(maxlen=3)\nfor v in [1, 2, 3, 4]:\n    recent.append(v)\nprint(list(recent))  # [2, 3, 4]" }
       ],
       quiz: [
         { t: "mc", q: "카메라 프레임을 도착한 순서대로 처리해야 해요. 어떤 구조?", o: ["큐 (FIFO)", "스택 (LIFO)", "set", "정렬된 리스트"], a: 0, ex: "먼저 온 프레임을 먼저 처리 = **큐**." },
