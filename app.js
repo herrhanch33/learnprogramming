@@ -54,12 +54,22 @@ const KEY = 'learnhub-v1';
 function blank() {
   return { v: 1, xp: 0, streak: 0, best: 0, lastDay: null, todayXp: { day: null, xp: 0 }, goal: 40,
     done: {}, doneDay: {}, cards: {}, missions: {}, boss: {}, rot: 0, log: [], tour: 0,
-    skill: {}, skillAt: 0, skip: {}, backupAt: 0, acct: null, syncAt: 0, rz: 0, updatedAt: 0 };
+    skill: {}, skillAt: 0, skip: {}, backupAt: 0, acct: null, syncAt: 0, rz: 0, updatedAt: 0,
+    days: {}, fz: 0, fzUsed: {}, fzEarn: 0 };
 }
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (o && typeof o === 'object' && !Array.isArray(o)) return Object.assign(blank(), o);
+    if (o && typeof o === 'object' && !Array.isArray(o)) {
+      const s = Object.assign(blank(), o);
+      // 예전 저장에는 공부한 날 기록이 없어요: 레슨을 끝낸 날과 XP 기록에서 되살려요
+      if (!o.days) {
+        Object.values(s.doneDay || {}).forEach(d => { if (DAY_RE.test(d)) s.days[d] = 1; });
+        (s.log || []).forEach(x => { if (x && x.t) s.days[dayStr(new Date(x.t))] = 1; });
+        if (s.lastDay) s.days[s.lastDay] = 1;
+      }
+      return s;
+    }
   } catch (e) { /* 깨진 저장은 무시 */ }
   return blank();
 }
@@ -75,17 +85,32 @@ function lvInfo() {
   const L = lvl(), lo = LV_AT[L - 1], hi = LV_AT[L];
   return { L, title: lvTitle(L), pct: hi ? Math.round((S.xp - lo) / (hi - lo) * 100) : 100, toNext: hi ? hi - S.xp : 0 };
 }
-const curStreak = () => (S.lastDay === today() || S.lastDay === yesterday()) ? S.streak : 0;
+const dayNum = s => { const p = s.split('-').map(Number); return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5); };
+// 마지막으로 공부한 날과 오늘 사이에 쉰 날 수 (어제 했으면 0)
+const gapDays = () => S.lastDay ? dayNum(today()) - dayNum(S.lastDay) - 1 : Infinity;
+// 연속 기록 얼음 ❄️: 7일 공부할 때마다 1개(최대 2개). 쉰 날을 얼음이 대신 메워줘요.
+const FZ_MAX = 2, FZ_EVERY = 7;
+const curStreak = () => (S.lastDay && gapDays() <= (S.fz || 0)) ? S.streak : 0;
 const todayXp = () => S.todayXp.day === today() ? S.todayXp.xp : 0;
 
 function gain(x, why) {
   if (!x) return;
   const L0 = lvl(), d = today();
   if (S.lastDay !== d) {
-    S.streak = S.lastDay === yesterday() ? S.streak + 1 : 1;
-    S.lastDay = d;
+    const gap = gapDays();
+    let msg = '';
+    if (gap <= 0) S.streak = (S.streak || 0) + 1;
+    else if (S.streak > 0 && gap <= (S.fz || 0)) {
+      for (let i = 1; i <= gap; i++) S.fzUsed[addDays(-i)] = 1;
+      S.fz -= gap; S.streak += 1; msg = t('fzUsedToast', { n: gap, s: S.streak });
+    } else S.streak = 1;
+    S.lastDay = d; S.days[d] = 1;
     S.best = Math.max(S.best || 0, S.streak);
-    if (S.streak > 1) toast(t('streakToast', { n: S.streak }));
+    S.fzEarn = (S.fzEarn || 0) + 1;
+    if (S.fzEarn >= FZ_EVERY) { S.fzEarn = 0; if ((S.fz || 0) < FZ_MAX) { S.fz = (S.fz || 0) + 1; msg = msg || t('fzEarnToast'); } }
+    if (msg || S.streak > 1) toast(msg || t('streakToast', { n: S.streak }));
+    const old = addDays(-200);
+    ['days', 'fzUsed'].forEach(k => Object.keys(S[k]).forEach(x => { if (x < old) delete S[k][x]; }));
   }
   if (S.todayXp.day !== d) S.todayXp = { day: d, xp: 0 };
   const before = S.todayXp.xp;
@@ -114,6 +139,12 @@ function dueList() {
   const d = today();
   return Object.keys(S.cards).filter(id => QBY[id] && S.cards[id].b && S.cards[id].d && S.cards[id].d <= d)
     .sort((a, b) => (S.cards[a].d < S.cards[b].d ? -1 : 1));
+}
+
+// 자주 틀리는 문제: 틀린 횟수가 맞힌 횟수의 절반보다 많은 것, 많이 틀린 순
+function weakList() {
+  const sc = id => S.cards[id].w * 2 - S.cards[id].r;
+  return Object.keys(S.cards).filter(id => QBY[id] && S.cards[id].w > 0 && sc(id) > 0).sort((a, b) => sc(b) - sc(a));
 }
 
 /* ---------- 진도 계산 ---------- */
@@ -248,6 +279,15 @@ function render() {
   $('#app').innerHTML = (V[view.name] || vHome)();
   const inp = $('#typein'); if (inp && !inp.disabled) inp.focus();
 }
+function weekStrip() {
+  const dow = (new Date().getDay() + 6) % 7, names = t('dow'); // 월요일 = 0
+  let h = `<div class="week" role="img" aria-label="${esc(t('weekAria', { n: Object.keys(S.days).filter(d => d >= addDays(-dow)).length }))}">`;
+  for (let i = 0; i < 7; i++) {
+    const ds = addDays(i - dow), on = S.days[ds], fr = S.fzUsed[ds];
+    h += `<span class="wd ${on ? 'on' : fr ? 'fz' : i > dow ? 'fut' : 'miss'}${i === dow ? ' today' : ''}"><i>${on ? '✓' : fr ? '❄' : ''}</i><small>${esc(names[i])}</small></span>`;
+  }
+  return h + `<span class="wd ice"><i>❄️</i><small>×${S.fz || 0}</small></span></div>`;
+}
 function topBar(title, back) {
   if (!back) return `<header class="top"><div class="logo" aria-hidden="true">${LOGO}</div><h1>${esc(title)}</h1><span class="spacer"></span>
     <span class="chip" title="${esc(t('streakTitle'))}">🔥 ${esc(t('streakDays', { n: curStreak() }))}</span>
@@ -271,7 +311,7 @@ function vHome() {
     <div class="stat"><b>${tx}<small>/${S.goal}</small></b><span>${esc(t('statToday'))}</span></div>
     <div class="stat"><b>${dn}<small>/${total}</small></b><span>${esc(t('statLessons'))}</span></div></div>
     <div class="hsub" style="margin-top:12px">${esc(tx >= S.goal ? t('goalDone') : t('goalLeft', { n: S.goal - tx }))}</div>
-    <div class="xpbar" style="height:8px;margin-top:6px" aria-hidden="true"><i style="width:${gpct}%"></i></div>`);
+    <div class="xpbar" style="height:8px;margin-top:6px" aria-hidden="true"><i style="width:${gpct}%"></i></div>${weekStrip()}`);
   if (!S.skillAt) {
     h += `<button class="cta gold" data-act="checkIntro"><span class="big" aria-hidden="true">🧭</span><span><span class="cta-main">${esc(t('checkCta'))}</span><span class="cta-sub">${esc(t('checkCtaSub'))}</span></span></button>`;
   }
@@ -281,6 +321,8 @@ function vHome() {
   } else {
     h += `<div class="card">${esc(t('allDone'))}</div>`;
   }
+  const weak = weakList().length;
+  if (weak >= 3) h += `<button class="cta second" data-act="weak"><span class="big" aria-hidden="true">🎯</span><span><span class="cta-main">${esc(t('weakCta'))}</span><span class="cta-sub">${esc(t('weakCtaSub', { n: Math.min(weak, 10) }))}</span></span></button>`;
   if (due && nx) h += `<button class="cta second" data-act="review"><span class="big" aria-hidden="true">🔁</span><span><span class="cta-main">${esc(t('reviewOnly'))}</span><span class="cta-sub">${esc(t('reviewOnlySub', { n: due }))}</span></span></button>`;
 
   const de = sibling('de'), bi = sibling('bible');
@@ -322,6 +364,9 @@ function vLearn() {
     return h + `<div class="card"><b>${esc(t('thinkSoonT'))}</b><ol class="muted">${t('thinkSoonList').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
       <p class="muted">${esc(t('thinkSoonB'))}</p></div>`;
   }
+  h += `<input type="search" id="find" class="find" placeholder="${esc(t('findPh'))}" aria-label="${esc(t('findPh'))}" value="${esc(view.find || '')}" autocomplete="off" enterkeyhint="search">
+    <div id="findout">${findHtml(view.find)}</div>`;
+  h += `<button class="cta second slim" data-act="playground"><span class="big" aria-hidden="true">🐍</span><span><span class="cta-main">${esc(t('playT'))}</span><span class="cta-sub">${esc(t('playSub'))}</span></span></button>`;
   const nx = nextInTrack(tr);
   [1, 2].forEach(tier => {
     const us = UNITS.filter(u => u.track === tr && u.tier === tier);
@@ -330,6 +375,30 @@ function vLearn() {
       <p class="muted tierdesc">${esc(TIERS[tier].desc())}</p><ul class="list">` + us.map(u => worldCard(u, nx && nx.unit === u)).join('') + `</ul>`;
   });
   return h;
+}
+
+// 찾기: 레슨 제목(두 언어)과 개념 카드 글에서, 모든 낱말이 들어 있는 카드
+function findHtml(qs) {
+  const terms = norm(qs || '').split(' ').filter(Boolean);
+  if (!terms.length) return '';
+  const hits = [];
+  LESSONS.forEach(l => l.learn.forEach((c, i) => {
+    const head = (l.title + ' ' + (l.alt || '') + ' ' + plain(c.h)).toLowerCase();
+    const body = (plain(c.b) + ' ' + (c.tip || '') + ' ' + (c.code || '')).toLowerCase();
+    if (!terms.every(w => head.includes(w) || body.includes(w))) return;
+    const inHead = terms.every(w => head.includes(w));
+    let snip = '';
+    if (!inHead) {
+      const txt = plain(c.b || '') + ' ' + plain(c.tip || ''), at = txt.toLowerCase().indexOf(terms.find(w => !head.includes(w)));
+      snip = at < 0 ? '' : (at > 30 ? '…' : '') + txt.slice(Math.max(0, at - 30), at + 60).replace(/[\n`]/g, ' ') + '…';
+    }
+    hits.push({ l, i, c, inHead, snip });
+  }));
+  if (!hits.length) return `<p class="muted">${esc(t('findNone'))}</p>`;
+  hits.sort((a, b) => (b.inHead - a.inHead));
+  return `<ul class="list finds">` + hits.slice(0, 20).map(x => `<li><button class="hit" data-act="notes" data-id="${x.l.id}" data-k="${x.i}">
+    <span class="t">${x.l.unit.icon} ${esc(plain(x.c.h))}</span><span class="m">${esc(x.l.unit.title)} › ${esc(x.l.title)}</span>${x.snip ? `<span class="m">${esc(x.snip)}</span>` : ''}</button></li>`).join('') + `</ul>`
+    + (hits.length > 20 ? `<p class="tiny">${esc(t('findMore', { n: hits.length - 20 }))}</p>` : '');
 }
 
 function vUnit() {
@@ -372,7 +441,8 @@ function vMe() {
   h += heroBlock(`<div class="stats"><div class="stat"><b>${LESSONS.filter(isDone).length}</b><span>${esc(t('statLessons'))}</span></div>
     <div class="stat"><b>${Object.keys(S.missions).length}</b><span>${esc(t('missionsDone'))}</span></div>
     <div class="stat"><b>${Object.values(S.boss).filter(x => x >= 80).length}</b><span>${esc(t('badges'))}</span></div></div>
-    <div class="hsub" style="margin-top:10px">${esc(t('bestStreak', { n: S.best || 0 }))}</div>`);
+    <div class="hsub" style="margin-top:10px">${esc(t('bestStreak', { n: S.best || 0 }))} · ❄️ ${esc(t('fzHave', { n: S.fz || 0 }))}</div>
+    <div class="hsub">${esc(t('fzInfo', { n: FZ_EVERY - (S.fzEarn || 0) }))}</div>`);
 
   h += `<h2 class="secttl">🧭 ${esc(t('checkMapT'))}</h2><div class="card">${skillMap()}
     <button class="ghost" data-act="checkIntro">${esc(S.skillAt ? t('checkAgain') : t('checkCta'))}</button></div>`;
@@ -423,6 +493,12 @@ function startReview(then) {
   Q = newSession('review', shuffle(ids).map(id => QBY[id].q), { then });
   go({ name: 'review' });
 }
+function startWeak() {
+  const ids = weakList().slice(0, 10);
+  if (!ids.length) return;
+  Q = newSession('weak', shuffle(ids).map(id => QBY[id].q));
+  go({ name: 'review' });
+}
 function startBoss(uid) {
   const u = UBY[uid];
   if (!unitStats(u).all) { toast(t('lockedBoss')); return; }
@@ -446,6 +522,9 @@ function startDaily() {
 function prepQ(it) {
   const q = it.q;
   it.ans = null; it.picked = [];
+  // 떠올리기 먼저: 복습에서 이미 두 번 넘게 맞힌 고르기 문제는 보기를 가리고 시작해요
+  it.cover = Q.kind === 'review' && q.t === 'mc' && !it.retry && (S.cards[q.id] || {}).b >= 3;
+  it.recall = it.cover;
   if (q.t === 'mc' || q.t === 'fill') it.perm = shuffle(q.o.map((_, i) => i));
   if (q.t === 'order') { let p; do { p = shuffle(q.lines.map((_, i) => i)); } while (q.lines.length > 1 && p.every((v, i) => q.lines[v] === q.lines[i])); it.perm = p; }
 }
@@ -458,7 +537,7 @@ function vSession() {
   const it = cur(); if (!it.prepped) { prepQ(it); it.prepped = true; }
   const q = it.q, meta = QBY[q.id];
   const total = Q.items.length, pct = Math.round(Q.i / total * 100);
-  const title = Q.kind === 'lesson' ? `${Q.lesson.unit.icon} ${Q.lesson.title}` : Q.kind === 'boss' ? t('bossT', { u: Q.unit.title }) : Q.kind === 'check' ? t('checkT') : t('review');
+  const title = Q.kind === 'lesson' ? `${Q.lesson.unit.icon} ${Q.lesson.title}` : Q.kind === 'boss' ? t('bossT', { u: Q.unit.title }) : Q.kind === 'check' ? t('checkT') : Q.kind === 'weak' ? t('weakT') : t('review');
   let h = topBar(title, true);
   h += `<div class="prog" aria-label="${pct}%"><i style="width:${pct}%"></i></div>`;
   h += `<div class="qhead"><span class="pill">${Q.i + 1} / ${total}</span>${Q.combo >= 2 && Q.kind !== 'check' ? `<span class="pill combo">${esc(t('combo', { n: Q.combo }))}</span>` : ''}${it.retry ? `<span class="pill">${esc(t('retry'))}</span>` : ''}
@@ -467,7 +546,9 @@ function vSession() {
   h += `<div class="lcard pop${A && !it.ok ? ' shake' : ''}" style="border-top:6px solid ${meta.unit.color}">`;
   const TYPE = { mc: 'qMc', fill: 'qFill', tf: 'qTf', order: 'qOrder', bug: 'qBug', type: 'qType' };
   h += `<div class="qtype">${esc(t(TYPE[q.t]))}${q.code && q.t === 'mc' ? ' · ' + esc(t('qCode')) : ''}</div><div class="qtext">${md(q.q)}</div>${codeBlock(q.code)}`;
-  if (q.t === 'mc' || q.t === 'fill') {
+  if (it.cover && !A) {
+    h += `<div class="cover"><div class="big" aria-hidden="true">🙈</div><p>${esc(t('coverT'))}</p><button class="btn3d" data-act="reveal">${esc(t('coverBtn'))}</button></div>`;
+  } else if (q.t === 'mc' || q.t === 'fill') {
     h += `<div class="opts">` + it.perm.map((oi, k) => {
       let cls = '';
       if (A) { if (oi === q.a) cls = ' good'; else if (oi === it.ans) cls = ' wrong'; }
@@ -510,8 +591,8 @@ function vSession() {
       else if (q.t === 'type') ansTxt = t('answerIs', { a: '<code>' + esc(q.a[0]) + '</code>' });
     }
     h += `<div class="fb ${right ? 'ok' : 'bad'}"><b class="h">${esc(right ? (it.gain ? t('rightXp', { n: it.gain }) : t('right')) : t('wrong'))}</b>${ansTxt ? ansTxt + '<br>' : ''}${md(q.ex || '')}
-      ${!right && (Q.kind === 'lesson' || Q.kind === 'review') ? `<div class="tiny">${esc(t('again'))}</div>` : ''}
-      <div><button class="askbtn" data-act="ask">${esc(t('askAi'))}</button></div></div>`;
+      ${!right && (Q.kind === 'lesson' || Q.kind === 'review' || Q.kind === 'weak') ? `<div class="tiny">${esc(t('again'))}</div>` : ''}
+      <div class="fbrow"><button class="askbtn" data-act="notes" data-id="${meta.lesson.id}">${esc(t('notesBtn'))}</button>${runCode(q, meta.unit) ? `<button class="askbtn" data-act="runQ">${esc(t('runTry'))}</button>` : ''}<button class="askbtn" data-act="ask">${esc(t('askAi'))}</button></div></div>`;
     h += `<button class="btn3d ${right ? 'ok' : 'bad'}" data-act="next">${esc(Q.i + 1 < Q.items.length ? t('next') : t('results'))}</button>`;
   }
   return h + `</div>`;
@@ -523,6 +604,7 @@ function vLearnCard() {
   h += `<div class="prog"><i style="width:${Math.round(Q.card / (n + 1) * 100)}%"></i></div>`;
   h += `<article class="lcard pop" style="border-top:6px solid ${u.color}"><span class="badge" style="color:${u.color};background:color-mix(in srgb,${u.color} 12%,transparent)">${esc(t('concept', { i: Q.card + 1, n }))}${l.alt ? ' · ' + esc(l.alt) : ''}</span>
     <h2>${md(c.h)}</h2>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code)}
+    ${runCode(c, u) ? `<button class="runbtn" data-act="runCard">${esc(t('runTry'))}</button>` : ''}
     ${c.tip ? `<div class="tipbox">💡 ${md(c.tip)}</div>` : ''}
     <button class="askbtn" data-act="askCard">${esc(t('easier'))}</button></article>`;
   h += `<div class="navrow"><button class="ghost" style="margin:0" data-act="cardPrev" ${Q.card ? '' : 'disabled'}>${esc(t('prev'))}</button>
@@ -539,7 +621,7 @@ function vCheckIntro() {
 }
 
 function vResult() {
-  const K = { lesson: 'doneLesson', review: 'doneReview', boss: 'doneBoss', check: 'doneCheck' };
+  const K = { lesson: 'doneLesson', review: 'doneReview', weak: 'doneWeak', boss: 'doneBoss', check: 'doneCheck' };
   let h = topBar(t(K[Q.kind]), true);
   h += `<div class="lcard result pop">`;
   const rstats = `<div class="rstats"><div><b>+${Q.xp}</b><span>${esc(t('gainedXp'))}</span></div><div><b>${Q.miss}</b><span>${esc(t('mistakes'))}</span></div></div>`;
@@ -552,14 +634,15 @@ function vResult() {
       h += `<div class="mission"><b>${esc(t('mission'))}</b><p style="margin:6px 0">${md(l.mission)}</p>
         <button class="${md0 ? 'ghost' : 'btn3d gold'}" data-act="mission" data-id="${l.id}" ${md0 ? 'disabled' : ''}>${esc(md0 ? t('missionDone') : t('missionDo'))}</button></div>`;
     }
+    h += `<button class="ghost" data-act="teach">${esc(t('teachBtn'))}</button>`;
     const nx = nextLesson();
     if (nx && nx.unit === l.unit) h += `<button class="btn3d" data-act="lesson" data-id="${nx.id}">${esc(t('nextLesson', { t: nx.title }))}</button>`;
     else if (unitStats(l.unit).all && S.boss[l.unit.id] == null) h += `<button class="btn3d bad" data-act="boss" data-id="${l.unit.id}">${esc(t('bossGo'))}</button>`;
     else if (nx) h += `<button class="btn3d" data-act="lesson" data-id="${nx.id}">${esc(t('nextIn', { u: nx.unit.title, t: nx.title }))}</button>`;
     h += home;
-  } else if (Q.kind === 'review') {
+  } else if (Q.kind === 'review' || Q.kind === 'weak') {
     const tot = Q.items.filter(x => !x.retry).length;
-    h += `<div class="emo">🔁</div><h2>${esc(t('reviewDone'))}</h2><p class="muted">${esc(t('reviewStat', { n: tot, r: tot - Object.keys(Q.missed).length }))}</p>${rstats}`;
+    h += `<div class="emo">${Q.kind === 'weak' ? '🎯' : '🔁'}</div><h2>${esc(t(Q.kind === 'weak' ? 'weakDone' : 'reviewDone'))}</h2><p class="muted">${esc(t('reviewStat', { n: tot, r: tot - Object.keys(Q.missed).length }))}</p>${rstats}`;
     if (Q.then) h += `<button class="btn3d" data-act="lesson" data-id="${Q.then.id}">${esc(t('continueNew', { t: Q.then.title }))}</button>`;
     h += home;
   } else if (Q.kind === 'boss') {
@@ -599,14 +682,15 @@ function answer(val) {
   }
   if (ok) {
     Q.combo++;
-    if (first) { it.gain = 2; if (Q.combo % 3 === 0) it.gain += 3; }
+    // 약점 연습은 1 XP, 보기 없이 떠올린 문제는 +1 XP
+    if (first) { it.gain = Q.kind === 'weak' ? 1 : 2 + (it.recall ? 1 : 0); if (Q.combo % 3 === 0 && Q.kind !== 'weak') it.gain += 3; }
     if (Q.kind === 'boss') Q.right++;
   } else {
     Q.combo = 0; Q.miss++; Q.missed[q.id] = 1;
     if (Q.kind !== 'boss') Q.items.push({ q, retry: true });
   }
   // 기록: 복습·보스는 상자를 옮기고, 레슨은 끝날 때 상자에 넣어요
-  if (first) grade(q.id, ok, Q.kind !== 'lesson');
+  if (first) grade(q.id, ok, Q.kind === 'review' || Q.kind === 'boss');
   if (!ok && Q.kind === 'boss') { addToDeck(q.id); const c = card(q.id); c.b = 1; c.d = addDays(1); }
   if (it.gain) { Q.xp += it.gain; gain(it.gain, Q.kind); }
   else save();
@@ -658,13 +742,15 @@ const P = {
     askQ: ok => `이 개념을 아주 쉬운 비유로 다시 설명해주고, ${ok === false ? '내가 왜 헷갈렸을지 짚어주고, ' : ''}실제 로봇·카메라·리눅스 현장에서 어떻게 쓰이는지 예를 하나 들어줘. 마지막에 비슷한 연습 문제 2개를 내주고 내가 답하면 채점해줘. 한국어로, 기술 용어는 영어를 같이 적어줘.`,
     cardIntro: (u, l) => `「${u} › ${l}」 레슨에서 이 개념을 배우고 있어.`, tip: '팁',
     askCard: '이걸 일상 비유로 더 쉽게 설명해주고, 실제 로봇 회사 현장(카메라, 리눅스, ROS 2, 엣지 AI)에서 어디에 나오는지 예를 들어줘. 마지막에 내가 이해했는지 확인하는 질문 2개를 내줘. 한국어로, 기술 용어는 영어를 같이 적어줘.',
-    tf: v => v ? 'O (맞다)' : 'X (틀리다)', line: n => `${n}번 줄`, orderAns: '위에 적힌 순서 그대로' },
+    tf: v => v ? 'O (맞다)' : 'X (틀리다)', line: n => `${n}번 줄`, orderAns: '위에 적힌 순서 그대로',
+    teach: (u, l, hs) => `방금 「${u} › ${l}」 레슨을 끝냈어. 다룬 개념: ${hs}.\n\n파인만 방식으로 내가 정말 이해했는지 확인해줘. 개념을 하나씩, 내가 신입 동료에게 설명하듯 내 말로 설명하게 시켜줘. 네가 먼저 설명하지는 마. 내 설명마다 (1) 맞은 점, (2) 빠지거나 틀린 점, (3) 더 정확한 한 문장을 알려주고 다음 개념으로 넘어가줘. 마지막에는 현장 로봇·카메라·리눅스 일에서 이 개념이 나오는 상황을 하나 주고 내가 어떻게 할지 물어봐줘. 한국어로, 기술 용어는 영어를 같이 적어줘.` },
   en: { progress: (d, n, L, u) => `(My progress: ${d}/${n} lessons done, Lv.${L}${u ? `, currently studying "${u}"` : ''})`, lessonQ: (u, l) => `This question is from the "${u} › ${l}" lesson.`,
     q: 'Question', code: 'Code', opts: 'Options', lines: 'Lines', ans: 'Correct answer', mine: 'My answer', wrongTag: '(wrong)', ex: 'Explanation', idk: "I said I don't know",
     askQ: ok => `Explain this concept again with a very simple analogy, ${ok === false ? 'point out why I probably got confused, ' : ''}and give one example of how it shows up in real robot, camera or Linux field work. Then give me 2 similar practice questions and grade my answers.`,
     cardIntro: (u, l) => `I'm learning this concept in the "${u} › ${l}" lesson.`, tip: 'Tip',
     askCard: 'Explain this more simply with an everyday analogy, and show where it appears in real robotics field work (cameras, Linux, ROS 2, edge AI). Then ask me 2 questions to check I understood.',
-    tf: v => v ? 'True' : 'False', line: n => `line ${n}`, orderAns: 'the order listed above' }
+    tf: v => v ? 'True' : 'False', line: n => `line ${n}`, orderAns: 'the order listed above',
+    teach: (u, l, hs) => `I just finished the "${u} › ${l}" lesson. Concepts covered: ${hs}.\n\nCheck whether I really understood it, Feynman style. One concept at a time, make me explain it in my own words as if to a new teammate. Don't explain first. After each of my explanations tell me (1) what was right, (2) what was missing or wrong, (3) one more precise sentence, then move to the next concept. At the end give me one situation from field robot, camera or Linux work where this concept shows up and ask what I would do.` }
 };
 const PL = () => P[LANG] || P.ko;
 function profileLine() {
@@ -690,6 +776,9 @@ function promptForCard() {
   const l = Q.lesson, c = l.learn[Q.card], p = PL();
   const body = [c.b, c.code ? `\n${c.code}` : '', c.tip ? `\n(${p.tip}) ${c.tip}` : ''].join('');
   return `${ME[LANG]} ${profileLine()}\n\n${p.cardIntro(l.unit.title, l.title)}\n\n[${plain(c.h)}]\n${plain(body)}\n\n${p.askCard}`;
+}
+function promptTeach(l) {
+  return `${ME[LANG]} ${profileLine()}\n\n${PL().teach(l.unit.title, l.title, l.learn.map(c => plain(c.h)).join(' / '))}`;
 }
 function profileMd() {
   const li = lvInfo(), en = LANG === 'en';
@@ -721,7 +810,7 @@ function profileMd() {
 }
 
 /* ---------- 백업 파일 ---------- */
-const SYNC_FIELDS = ['xp', 'streak', 'best', 'lastDay', 'todayXp', 'goal', 'done', 'doneDay', 'cards', 'missions', 'boss', 'rot', 'skill', 'skillAt', 'skip', 'tour', 'rz'];
+const SYNC_FIELDS = ['xp', 'streak', 'best', 'lastDay', 'todayXp', 'goal', 'done', 'doneDay', 'cards', 'missions', 'boss', 'rot', 'skill', 'skillAt', 'skip', 'tour', 'rz', 'days', 'fz', 'fzUsed', 'fzEarn'];
 function packFields() { const s = {}; SYNC_FIELDS.forEach(k => { s[k] = S[k]; }); return s; }
 function backupText() { return JSON.stringify({ v: 1, app: 'learnhub', kind: 'backup', at: Date.now(), s: packFields() }); }
 const isFresh = s => !s.xp && !Object.keys(s.done || {}).length && !s.skillAt;
@@ -780,7 +869,9 @@ function mergeState(L, R) {
   L.rot = Math.max(L.rot || 0, Math.floor(num(R.rot)));
   L.tour = Math.max(L.tour || 0, num(R.tour));
   const rl = typeof R.lastDay === 'string' && DAY_RE.test(R.lastDay) ? R.lastDay : null;
-  if (rl && (!L.lastDay || rl > L.lastDay)) { L.lastDay = rl; L.streak = Math.floor(num(R.streak)); }
+  ['days', 'fzUsed'].forEach(k => { const r = obj(R[k]); L[k] = L[k] || {}; Object.keys(r).forEach(d => { if (DAY_RE.test(d) && r[d]) L[k][d] = 1; }); });
+  // 얼음 개수는 더 최근에 공부한 기기의 것을 따라요
+  if (rl && (!L.lastDay || rl > L.lastDay)) { L.lastDay = rl; L.streak = Math.floor(num(R.streak)); L.fz = Math.min(FZ_MAX, Math.floor(num(R.fz))); L.fzEarn = Math.min(FZ_EVERY - 1, Math.floor(num(R.fzEarn))); }
   else if (rl && rl === L.lastDay) L.streak = Math.max(L.streak || 0, Math.floor(num(R.streak)));
   const rt = obj(R.todayXp);
   if (rt.day === today()) {
@@ -856,6 +947,57 @@ async function acctSubmit(mode) {
   toast(why[r.status] ? t(why[r.status]) : t('syncFail') + ' (' + r.status + ')');
 }
 
+/* ---------- 파이썬 실행기 ---------- */
+// 진짜 파이썬(Pyodide)을 웹 워커(pyworker.js)에서 돌려요. 처음 한 번만 내려받고, 그 뒤로는 오프라인에서도 돼요.
+// 월드에 run: true 가 있으면 그 월드의 코드에 실행 버튼이 붙어요. 조각 코드는 pre(앞에 붙일 줄)나 run: false 로.
+const py = { w: null, ready: false, n: 0, t: 0, cb: null };
+function runCode(x, u) {
+  if (!u || !u.run || x.run === false) return '';
+  const code = x.t === 'bug' ? x.lines.join('\n') : x.code;
+  if (!code || /_{3,}/.test(code) || (x.t && !['mc', 'tf', 'bug'].includes(x.t))) return '';
+  return (x.pre ? x.pre + '\n' : '') + code;
+}
+function pyStop() {
+  if (py.w) { try { py.w.terminate(); } catch (e) { } }
+  clearTimeout(py.t); py.w = null; py.ready = false; py.cb = null;
+}
+function pyFail(msg) { const f = py.cb; pyStop(); if (f) f({ err: msg }); }
+function pyRun(code, inputs, cb) {
+  if (py.cb) return;
+  if (!py.w) {
+    try { py.w = new Worker('pyworker.js', { type: 'module' }); } catch (e) { cb({ err: t('runNo') }); return; }
+    py.w.onmessage = e => {
+      const d = e.data, f = py.cb;
+      if (d.type === 'ready') py.ready = true;
+      else if (d.type === 'fail') pyFail(t('runFail'));
+      else if (d.id !== py.n) return;
+      else if (d.type === 'start') { clearTimeout(py.t); py.t = setTimeout(() => pyFail(t('runSlow')), 6000); if (f) f({ state: 'run' }); }
+      else if (d.type === 'done') { clearTimeout(py.t); py.cb = null; if (f) f({ out: d.out }); }
+    };
+    py.w.onerror = () => pyFail(t('runFail'));
+  }
+  py.cb = cb; py.n++;
+  cb({ state: py.ready ? 'run' : 'load' });
+  clearTimeout(py.t); py.t = setTimeout(() => pyFail(t('runFail')), 90000);
+  py.w.postMessage({ id: py.n, code, inputs });
+}
+function openRun(code, title) { openSheet({ kind: 'run', title: title || t('runT'), code, orig: code }); }
+function runGo() {
+  const ta = $('#runcode'), sh = sheet; if (!ta || !sh) return;
+  sh.code = ta.value;
+  const inp = $('#runin'), inputs = inp && inp.value.trim() ? inp.value.split(',').map(x => x.trim()) : [];
+  const st = $('#runstate'), out = $('#runout'), btn = $('#rungo');
+  btn.disabled = true;
+  pyRun(sh.code, inputs, r => {
+    if (sheet !== sh || !st.isConnected) return;
+    if (r.state) { st.textContent = t(r.state === 'load' ? 'runLoad' : 'runRun'); return; }
+    btn.disabled = false; st.textContent = '';
+    out.hidden = false; out.classList.toggle('bad', !!r.err);
+    out.textContent = r.err || r.out || t('runEmpty');
+    out.scrollIntoView({ block: 'nearest' });
+  });
+}
+
 /* ---------- 아래 시트 ---------- */
 function openSheet(s) { sheet = s; renderSheet(); }
 function renderSheet() {
@@ -868,6 +1010,18 @@ function renderSheet() {
       <button class="btn3d" data-act="toClaude">${esc(t('toClaude'))}</button>
       <button class="ghost" data-act="toGemini">${esc(t('toGemini'))}</button>
       <button class="ghost" data-act="copyAsk">${esc(t('copyOnly'))}</button><p class="tiny">${esc(t('homelabSoon'))}</p>`;
+  } else if (sheet.kind === 'notes') {
+    const l = LBY[sheet.lessonId];
+    h += `<p class="muted" style="margin-top:0">${l.unit.icon} ${esc(l.unit.title)}</p>` + l.learn.map((c, i) => `<article class="note"${i === sheet.focus ? ' data-focus="1"' : ''}>
+      <h4>${md(c.h)}</h4>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code)}${c.tip ? `<div class="tipbox">💡 ${md(c.tip)}</div>` : ''}</article>`).join('');
+    if (!Q && unlocked(l)) h += `<button class="ghost" data-act="lesson" data-id="${l.id}">${esc(t(isDone(l) ? 'notesRedo' : 'notesStart'))}</button>`;
+  } else if (sheet.kind === 'run') {
+    h += `<p class="muted" style="margin-top:0">${esc(t('runD'))}</p>
+      <textarea id="runcode" class="runcode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(t('runT'))}">${esc(sheet.code)}</textarea>
+      ${/\binput\s*\(/.test(sheet.code) || sheet.free ? `<input id="runin" class="field" autocapitalize="off" autocomplete="off" placeholder="${esc(t('runIn'))}" aria-label="${esc(t('runIn'))}">` : ''}
+      <div class="runrow"><button class="btn3d" id="rungo" data-act="runGo">▶ ${esc(t('runGo'))}</button>
+      <button class="ghost" data-act="runTab" aria-label="${esc(t('runTab'))}">⇥</button><button class="ghost" data-act="runReset" aria-label="${esc(t('runReset'))}">↺</button></div>
+      <div class="tiny" id="runstate" role="status"></div><pre class="code out" id="runout" hidden></pre>`;
   } else if (sheet.kind === 'export') {
     h += `<p class="muted" style="margin-top:0">${esc(t('exportD'))}</p><textarea id="asktext" readonly>${esc(backupText())}</textarea>
       <button class="btn3d" data-act="copyAsk" data-id="backup">${esc(t('copyCode'))}</button>`;
@@ -884,6 +1038,7 @@ function renderSheet() {
       <p class="tiny">${esc(t('syncNote'))}</p>`;
   }
   el.innerHTML = h + `</div></div>`;
+  const f = el.querySelector('[data-focus]'); if (f) f.scrollIntoView({ block: 'start' });
 }
 function closeSheet() { sheet = null; renderSheet(); }
 async function copyText(s) {
@@ -926,6 +1081,7 @@ document.addEventListener('click', async e => {
     case 'lesson': {
       const l = LBY[id];
       if (!unlocked(l)) { toast(t('lockedLesson')); break; }
+      if (sheet) closeSheet();
       startLesson(id, view.name === 'home' || (Q && Q.kind === 'review') ? 'home' : 'unit'); break;
     }
     case 'boss': startBoss(id); break;
@@ -973,6 +1129,20 @@ document.addEventListener('click', async e => {
     case 'syncNow': syncNow(true); break;
     case 'syncOut': S.acct = null; S.syncAt = 0; sync.err = ''; store(); render(); break;
     case 'tourOk': S.tour = 1; save(); render(); break;
+    case 'weak': startWeak(); break;
+    case 'reveal': cur().cover = false; render(); break;
+    case 'notes': if (LBY[id]) openSheet({ kind: 'notes', title: LBY[id].title, lessonId: id, focus: b.dataset.k != null ? +b.dataset.k : -1 }); break;
+    case 'teach': if (Q && Q.lesson) openSheet({ kind: 'ask', title: t('teachT'), text: promptTeach(Q.lesson) }); break;
+    case 'runCard': openRun(runCode(Q.lesson.learn[Q.card], Q.lesson.unit)); break;
+    case 'runQ': openRun(runCode(cur().q, QBY[cur().q.id].unit)); break;
+    case 'playground': openSheet({ kind: 'run', title: t('playT'), code: t('playCode'), orig: t('playCode'), free: true }); break;
+    case 'runGo': runGo(); break;
+    case 'runReset': { const ta = $('#runcode'); if (ta && sheet) ta.value = sheet.orig; break; }
+    case 'runTab': {
+      const ta = $('#runcode'); if (!ta) break;
+      const a = ta.selectionStart, z = ta.selectionEnd;
+      ta.value = ta.value.slice(0, a) + '    ' + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + 4; break;
+    }
   }
 });
 document.addEventListener('change', e => {
@@ -981,6 +1151,18 @@ document.addEventListener('change', e => {
   r.onload = () => { if (restore(r.result)) { toast(t('imported')); render(); renderTabs(); } else toast(t('importBad')); };
   r.onerror = () => toast(t('importBad'));
   r.readAsText(e.target.files[0]);
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'find') return;
+  view.find = e.target.value;
+  $('#findout').innerHTML = findHtml(view.find);
+});
+// 코드 칸에서 Tab 키는 들여쓰기
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.target.id !== 'runcode' || e.shiftKey) return;
+  e.preventDefault();
+  const ta = e.target, a = ta.selectionStart;
+  ta.value = ta.value.slice(0, a) + '    ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = a + 4;
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-act="typeForm"]'); if (!f) return;

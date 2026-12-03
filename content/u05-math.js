@@ -1,6 +1,6 @@
 // 월드 5 · 로봇을 위한 쉬운 수학
 LP.unit({
-  id: "u5", icon: "📐", title: "로봇을 위한 쉬운 수학", en: "Math for Robots",
+  id: "u5", run: true, icon: "📐", title: "로봇을 위한 쉬운 수학", en: "Math for Robots",
   why: "공식보다 그림과 직관으로: 좌표, 벡터, 회전, 행렬, 노이즈",
   lessons: [
     {

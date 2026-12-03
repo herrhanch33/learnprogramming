@@ -1,6 +1,6 @@
 // 월드 3 · Python 데이터 다루기
 LP.unit({
-  id: "u3", icon: "📦", title: "Python 데이터 다루기", en: "Python Data",
+  id: "u3", run: true, icon: "📦", title: "Python 데이터 다루기", en: "Python Data",
   why: "데이터를 모으고 다루기, 그리고 에러 메시지 혼자 읽기",
   lessons: [
     {
@@ -23,7 +23,7 @@ LP.unit({
       id: "u3l2", title: "딕셔너리", en: "Dictionaries",
       learn: [
         { h: "딕셔너리 = 이름으로 찾는 사전", b: "**딕셔너리(dict)**는 **키(key) → 값(value)** 쌍을 담아요. `{ }`로 만들어요.\n번호 대신 **이름으로** 값을 찾아요.", code: "robot = {\"name\": \"R1\", \"speed\": 1.5, \"battery\": 80}\nprint(robot[\"speed\"])   # 1.5" },
-        { h: "추가, 수정, 확인", b: "", code: "robot[\"battery\"] = 75      # 수정\nrobot[\"mode\"] = \"auto\"      # 추가\nprint(\"mode\" in robot)       # True\nprint(robot.get(\"color\", \"없음\"))  # 없음" },
+        { h: "추가, 수정, 확인", b: "", pre: "robot = {\"name\": \"R1\", \"speed\": 1.5, \"battery\": 80}", code: "robot[\"battery\"] = 75      # 수정\nrobot[\"mode\"] = \"auto\"      # 추가\nprint(\"mode\" in robot)       # True\nprint(robot.get(\"color\", \"없음\"))  # 없음" },
         { h: "어디에 쓰나?", b: "설정값(config), JSON 데이터, 탐지 결과 등.\nROS 파라미터나 YAML 설정 파일도 읽으면 딕셔너리처럼 다뤄요.", code: "detection = {\"label\": \"person\", \"score\": 0.92,\n             \"box\": [120, 40, 200, 310]}", tip: "없는 키를 `d[\"x\"]`로 꺼내면 **KeyError**. 확실하지 않으면 `d.get(\"x\")`." }
       ],
       quiz: [
@@ -54,7 +54,7 @@ LP.unit({
     {
       id: "u3l4", title: "에러 읽는 법", en: "Reading Errors",
       learn: [
-        { h: "에러는 친절한 힌트", b: "빨간 글씨에 겁먹지 마세요. **Traceback**은 '어디서, 왜' 틀렸는지 알려주는 지도예요.\n**맨 아래 줄부터** 읽어요: 에러 종류 + 이유.", code: "Traceback (most recent call last):\n  File \"main.py\", line 3, in <module>\n    print(speed + 1)\nNameError: name 'speed' is not defined" },
+        { h: "에러는 친절한 힌트", run: false, b: "빨간 글씨에 겁먹지 마세요. **Traceback**은 '어디서, 왜' 틀렸는지 알려주는 지도예요.\n**맨 아래 줄부터** 읽어요: 에러 종류 + 이유.", code: "Traceback (most recent call last):\n  File \"main.py\", line 3, in <module>\n    print(speed + 1)\nNameError: name 'speed' is not defined" },
         { h: "자주 만나는 에러", b: "**SyntaxError** 문법 틀림 (`:` 빠짐, 괄호 짝 안 맞음)\n**IndentationError** 들여쓰기 틀림\n**NameError** 없는 이름 (오타, 정의 전 사용)\n**TypeError** 종류가 안 맞음 (`\"3\" + 4`)\n**IndexError** 리스트 범위 밖\n**KeyError** 딕셔너리에 없는 키\n**ModuleNotFoundError** 설치 안 된 패키지" },
         { h: "디버깅 순서", b: "1) 맨 아래 줄 에러 종류 읽기\n2) `File ..., line N`으로 **어느 줄**인지 찾기\n3) 그 줄의 변수 값을 `print()`로 찍어보기\n4) 그래도 모르면 에러 메시지를 그대로 검색", tip: "Traceback의 여러 `File` 줄 중 **내가 쓴 파일**이 나오는 줄을 찾으세요. 라이브러리 내부 줄은 보통 범인이 아니에요." }
       ],
