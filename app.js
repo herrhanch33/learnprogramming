@@ -11,16 +11,19 @@ document.body.classList.toggle('en', LANG === 'en');
 /* ---------- 과목(트랙) · 단계 · 다른 앱 ---------- */
 const TRACKS = [
   { id: 'eng', icon: '💻', name: () => t('trackEng'), sub: () => t('trackEngSub') },
-  { id: 'think', icon: '📐', name: () => t('trackThink'), sub: () => t('trackThinkSub') }
+  { id: 'think', icon: '📐', name: () => t('trackThink'), sub: () => t('trackThinkSub') },
+  { id: 'job', icon: '🧳', name: () => t('trackJob'), sub: () => t('trackJobSub') }
 ];
 // 과목마다 묶음 이름이 달라요. 엔지니어링은 1·2단계, 수학·생각은 수학 / 생각하는 법.
 const TIERS = {
   eng: { 1: { name: () => t('tier1'), desc: () => t('tier1d') }, 2: { name: () => t('tier2'), desc: () => t('tier2d') } },
-  think: { 1: { name: () => t('thinkT1'), desc: () => t('thinkT1d') }, 2: { name: () => t('thinkT2'), desc: () => t('thinkT2d') } }
+  think: { 1: { name: () => t('thinkT1'), desc: () => t('thinkT1d') }, 2: { name: () => t('thinkT2'), desc: () => t('thinkT2d') } },
+  job: { 1: { name: () => t('jobT1'), desc: () => t('jobT1d') }, 2: { name: () => t('jobT1'), desc: () => t('jobT1d') } }
 };
 const COLORS = { u1: '#7b61ff', u2: '#2f9e44', u3: '#1c7ed6', u4: '#5c6b7a', u5: '#e8590c', u6: '#0ca678', u7: '#3b5bdb', u8: '#c2255c',
   u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4',
-  m1: '#1971c2', m2: '#c2410c', m3: '#6741d9', m4: '#087f5b' };
+  m1: '#1971c2', m2: '#c2410c', m3: '#6741d9', m4: '#087f5b',
+  j1: '#2b8a3e', j2: '#1864ab', j3: '#5f3dc4', j4: '#c2255c', j5: '#e8590c', j6: '#0b7285', j7: '#a61e4d', j8: '#e67700' };
 // 세 앱이 같은 사이트(herrhanch33.github.io)의 옆 폴더라서 진도를 함께 읽을 수 있어요.
 const SIB = /\/learnprogramming\//.test(location.pathname) ? '../' : 'https://herrhanch33.github.io/';
 const SIBLINGS = {
@@ -60,7 +63,7 @@ function blank() {
   return { v: 1, xp: 0, streak: 0, best: 0, lastDay: null, todayXp: { day: null, xp: 0 }, goal: 40,
     done: {}, doneDay: {}, cards: {}, missions: {}, boss: {}, rot: 0, log: [], tour: 0,
     skill: {}, skillAt: 0, skip: {}, backupAt: 0, acct: null, syncAt: 0, rz: 0, updatedAt: 0,
-    days: {}, fz: 0, fzUsed: {}, fzEarn: 0 };
+    days: {}, fz: 0, fzUsed: {}, fzEarn: 0, path: null, iv: {} };
 }
 function load() {
   try {
@@ -160,10 +163,39 @@ function unitStats(u) {
   const stars = u.lessons.reduce((s, l) => s + (S.done[l.id] || 0), 0);
   return { n, d, stars, all: d === n, pct: Math.round(d / n * 100) };
 }
-function unlocked(l) { const i = l.unit.lessons.indexOf(l); return i === 0 || isSkipped(l.unit) || isDone(l.unit.lessons[i - 1]); }
+function unlocked(l) { const i = l.unit.lessons.indexOf(l); return i === 0 || isSkipped(l.unit) || isDone(l.unit.lessons[i - 1]) || inPath(l); }
+
+/* ---------- 지도와 내 경로 ---------- */
+// 지도(path.js): 지원하는 직무에서 알아야 할 주제. 주제마다 스스로 표시해요: 0 처음, 1 애매, 2 설명할 수 있음.
+// '설명할 수 있음'으로 표시한 주제는 빼고, 남은 레슨을 지도 순서대로 하루에 하나씩 추천해요.
+const PATH = LP.path || { name: {}, src: {}, topics: [] };
+const TOPICS = PATH.topics, TBY = {};
+TOPICS.forEach(tp => { TBY[tp.id] = tp; tp.ls = tp.lessons.map(id => LBY[id]).filter(Boolean); tp.name = tp[LANG] || tp.ko; tp.can = LANG === 'en' ? tp.canEn : tp.canKo; tp.why = LANG === 'en' ? tp.whyEn : tp.whyKo; });
+const pathName = () => PATH.name[LANG] || PATH.name.ko || '';
+const pathOn = () => !!(S.path && S.path.on);
+const rateOf = id => (S.path && S.path.rate ? S.path.rate[id] : undefined);
+const topicStats = tp => { const d = tp.ls.filter(isDone).length; return { n: tp.ls.length, d, pct: tp.ls.length ? Math.round(d / tp.ls.length * 100) : 0 }; };
+// 경로에 드는 레슨: 면접 전(core) 주제 먼저, 그다음 있으면 좋은(nice) 주제. 나중(later) 주제는 세지 않아요.
+function pathLessons() {
+  const seen = {}, out = [];
+  ['core', 'nice'].forEach(g => TOPICS.forEach(tp => {
+    if (tp.g !== g || rateOf(tp.id) === 2) return;
+    tp.ls.forEach(l => { if (!seen[l.id] && !isSkipped(l.unit)) { seen[l.id] = 1; out.push(l); } });
+  }));
+  return out;
+}
+function pathStats() { const ls = pathLessons(), d = ls.filter(isDone).length; return { n: ls.length, d, left: ls.length - d, pct: ls.length ? Math.round(d / ls.length * 100) : 0 }; }
+function inPath(l) { return pathOn() && pathLessons().includes(l); }
+function nextOnPath() { return pathOn() ? pathLessons().find(l => !isDone(l)) || null : null; }
+function setRate(id, k) {
+  if (!S.path) S.path = { on: 1, rate: {}, at: 0 };
+  S.path.rate[id] = k; S.path.at = Date.now(); save();
+}
 function nextInTrack(tr) { return LESSONS.find(l => l.unit.track === tr && !isSkipped(l.unit) && !isDone(l)) || null; }
 // 과목을 돌아가며(rotate) 다음 레슨을 고르기
 function nextLesson() {
+  const onPath = nextOnPath();
+  if (onPath) return onPath;
   for (let k = 0; k < TRACKS.length; k++) {
     const l = nextInTrack(TRACKS[((S.rot || 0) + k) % TRACKS.length].id);
     if (l) return l;
@@ -277,12 +309,14 @@ function goBack() {
   if (sheet) { closeSheet(); return; }
   const n = view.name;
   if (n === 'lesson' || n === 'boss') { Q = null; go(view.from === 'home' ? { name: 'home' } : { name: 'unit', id: view.unitId }); }
-  else if (n === 'review' || n === 'check' || n === 'checkIntro') { Q = null; go({ name: tab === 'me' ? 'me' : 'home' }); }
+  else if (n === 'review' || n === 'checkIntro') { Q = null; go({ name: tab === 'me' ? 'me' : 'home' }); }
+  else if (n === 'check') { const m = Q && Q.kind === 'tcheck'; Q = null; go({ name: m ? 'map' : tab === 'me' ? 'me' : 'home' }); }
+  else if (n === 'iv') { IVS = null; go({ name: 'home' }); }
   else if (n === 'unit') go({ name: 'learn' });
   else go({ name: tab });
 }
 function render() {
-  const V = { home: vHome, learn: vLearn, unit: vUnit, me: vMe, checkIntro: vCheckIntro, lesson: vSession, review: vSession, boss: vSession, check: vSession };
+  const V = { home: vHome, learn: vLearn, unit: vUnit, me: vMe, checkIntro: vCheckIntro, lesson: vSession, review: vSession, boss: vSession, check: vSession, map: vMap, iv: vIv };
   $('#app').innerHTML = (V[view.name] || vHome)();
   const inp = $('#typein'); if (inp && !inp.disabled) inp.focus();
 }
@@ -319,17 +353,29 @@ function vHome() {
     <div class="stat"><b>${dn}<small>/${total}</small></b><span>${esc(t('statLessons'))}</span></div></div>
     <div class="hsub" style="margin-top:12px">${esc(tx >= S.goal ? t('goalDone') : t('goalLeft', { n: S.goal - tx }))}</div>
     <div class="xpbar" style="height:8px;margin-top:6px" aria-hidden="true"><i style="width:${gpct}%"></i></div>${weekStrip()}`);
-  if (!S.skillAt) {
+  if (doneToday()) h += `<div class="card calm">${esc(t('enoughToday'))}</div>`;
+  if (TOPICS.length) {
+    if (!S.path) {
+      h += `<button class="cta gold" data-act="map"><span class="big" aria-hidden="true">🗺️</span><span><span class="cta-main">${esc(t('mapCta'))}</span><span class="cta-sub">${esc(t('mapCtaSub', { n: TOPICS.filter(x => x.g === 'core').length }))}</span></span></button>`;
+    } else {
+      const ps = pathStats();
+      h += `<button class="card pathcard" data-act="map"><span class="row"><b>🗺️ ${esc(t('mapMine'))}</b><span class="spacer"></span><span class="tag">${ps.d} / ${ps.n}</span></span>
+        <span class="bar" aria-hidden="true"><i style="width:${ps.pct}%"></i></span><span class="m">${esc(pathOn() ? (ps.left ? t('mapLeft', { n: ps.left, w: Math.ceil(ps.left / 5) }) : t('mapAllDone')) : t('mapOff'))}</span></button>`;
+    }
+  }
+  // 지도가 있으면 실력 진단은 '나' 탭에만 둬요 (오늘 화면에는 할 일 하나만).
+  if (!S.skillAt && !TOPICS.length) {
     h += `<button class="cta gold" data-act="checkIntro"><span class="big" aria-hidden="true">🧭</span><span><span class="cta-main">${esc(t('checkCta'))}</span><span class="cta-sub">${esc(t('checkCtaSub'))}</span></span></button>`;
   }
   if (due || nx) {
     const sub = [due ? t('dailySubReview', { n: Math.min(due, 10) }) : '', nx ? t('dailySubNew', { t: nx.title }) : ''].filter(Boolean).join(' → ');
-    h += `<button class="cta${S.skillAt ? '' : ' second'}" data-act="daily"><span class="big" aria-hidden="true">▶️</span><span><span class="cta-main">${esc(t('startDaily'))}</span><span class="cta-sub">${esc(sub)}</span></span></button>`;
+    h += `<button class="cta${S.skillAt || S.path ? '' : ' second'}" data-act="daily"><span class="big" aria-hidden="true">▶️</span><span><span class="cta-main">${esc(t('startDaily'))}</span><span class="cta-sub">${esc(sub)}</span></span></button>`;
   } else {
     h += `<div class="card">${esc(t('allDone'))}</div>`;
   }
   const weak = weakList().length;
   if (weak >= 3) h += `<button class="cta second" data-act="weak"><span class="big" aria-hidden="true">🎯</span><span><span class="cta-main">${esc(t('weakCta'))}</span><span class="cta-sub">${esc(t('weakCtaSub', { n: Math.min(weak, 10) }))}</span></span></button>`;
+  if ((LP.iv || []).length) h += `<button class="cta second" data-act="iv"><span class="big" aria-hidden="true">🎤</span><span><span class="cta-main">${esc(t('ivCta'))}</span><span class="cta-sub">${esc(t('ivCtaSub', { d: ivCount(2), n: LP.iv.length }))}</span></span></button>`;
   if (due && nx) h += `<button class="cta second" data-act="review"><span class="big" aria-hidden="true">🔁</span><span><span class="cta-main">${esc(t('reviewOnly'))}</span><span class="cta-sub">${esc(t('reviewOnlySub', { n: due }))}</span></span></button>`;
 
   const de = sibling('de'), bi = sibling('bible');
@@ -431,6 +477,91 @@ function vUnit() {
   return h;
 }
 
+/* ----- 지도 ----- */
+const RATE_KEY = ['rate0', 'rate1', 'rate2'], RATE_CLS = ['new', 'shaky', 'known'];
+function vMap() {
+  const ps = pathStats(), marked = TOPICS.filter(tp => rateOf(tp.id) != null).length;
+  let h = topBar(t('mapT'), true);
+  h += `<section class="unithero pop" style="--c:#0f766e"><span class="uicon" aria-hidden="true">🗺️</span><h2>${esc(pathName())}</h2>
+    <div class="hsub">${esc(PATH.src[LANG] || PATH.src.ko || '')}</div>`;
+  if (S.path) h += `<div class="xpbar"><i style="width:${ps.pct}%"></i></div><div class="hsub" style="margin-top:6px">${esc(t('mapProg', { d: ps.d, n: ps.n }))}${ps.left ? ' · ' + esc(t('mapPace', { w: Math.ceil(ps.left / 5), w2: Math.ceil(ps.left / 10) })) : ''}</div>`;
+  h += `</section><div class="card calm">${md(t(S.path ? 'mapHow2' : 'mapHow'))}</div>`;
+  const GROUPS = [['core', 'mapCore', 'mapCoreD'], ['nice', 'mapNice', 'mapNiceD'], ['later', 'mapLater', 'mapLaterD']];
+  GROUPS.forEach(([g, k, kd], gi) => {
+    const tps = TOPICS.filter(tp => tp.g === g); if (!tps.length) return;
+    h += `<div class="tierhead"><span class="num">${gi + 1}</span><b>${esc(t(k))}</b><span class="rule"></span></div><p class="muted tierdesc">${esc(t(kd))}</p>`;
+    tps.forEach(tp => {
+      const st = topicStats(tp), r = rateOf(tp.id), open = view.open === tp.id;
+      h += `<div class="card topic${r === 2 ? ' sure' : ''}" id="tp-${tp.id}"><div class="row"><b class="tt">${tp.icon} ${esc(tp.name)}</b><span class="spacer"></span><span class="tag">${st.d} / ${st.n}</span></div>
+        <div class="can">${esc(tp.can)}</div><div class="tiny">${esc(tp.why)}${tp.soon ? ' · ' + esc(t('mapSoon')) : ''}</div>
+        <div class="seg rate" role="group" aria-label="${esc(tp.name)}">` + [0, 1, 2].map(k2 => `<button aria-pressed="${r === k2}" data-act="rate" data-id="${tp.id}" data-k="${k2}">${esc(t(RATE_KEY[k2]))}</button>`).join('') + `</div>
+        <div class="row links">${st.n ? `<button class="link" data-act="mapOpen" data-id="${tp.id}" aria-expanded="${open}">${esc(t(open ? 'mapHide' : 'mapShow', { n: st.n }))}</button>` : ''}
+        ${tp.ls.length >= 2 ? `<button class="link" data-act="tcheck" data-id="${tp.id}">${esc(t('mapCheck'))}</button>` : ''}</div>`;
+      if (open) h += `<ul class="list finds">` + tp.ls.map(l => `<li><button class="hit" data-act="lesson" data-id="${l.id}"><span class="t">${isDone(l) ? '✅' : '▫️'} ${esc(l.title)}</span><span class="m">${l.unit.icon} ${esc(l.unit.title)}</span></button></li>`).join('') + `</ul>`;
+      h += `</div>`;
+    });
+  });
+  if (S.path) {
+    const nx = nextOnPath();
+    if (nx) h += `<button class="btn3d" data-act="lesson" data-id="${nx.id}">${esc(t('mapNext', { t: nx.title }))}</button>`;
+    h += `<p class="muted" style="text-align:center">${esc(t('mapMarked', { d: marked, n: TOPICS.length }))}</p>
+      <button class="ghost" data-act="pathToggle">${esc(t(pathOn() ? 'pathTurnOff' : 'pathTurnOn'))}</button>`;
+  }
+  return h;
+}
+
+/* ----- 면접 연습: AI 없이 말해보기 ----- */
+let IVS = null;
+const ivCount = r => Object.keys(S.iv || {}).filter(id => (S.iv[id] || {}).r >= r).length;
+function startIv() {
+  const all = (LP.iv || []).filter(q => TBY[q.tp] ? rateOf(q.tp) !== 2 || !S.iv[q.id] : true);
+  const key = q => { const c = S.iv[q.id]; return c ? [1 + c.r, c.d || ''] : [0, '']; };
+  // 안 해본 질문 먼저, 그다음 '아직'이라고 한 질문, 오래된 순서. 한 번에 주제가 겹치지 않게 골라요.
+  const sorted = shuffle(all).sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0); });
+  const items = [], used = {};
+  sorted.forEach(q => { if (items.length < 3 && !used[q.tp]) { used[q.tp] = 1; items.push(q); } });
+  sorted.forEach(q => { if (items.length < 3 && !items.includes(q)) items.push(q); });
+  if (!items.length) return;
+  IVS = { items, i: 0, shown: false, text: '', rated: [], xp: 0 };
+  go({ name: 'iv' });
+}
+function vIv() {
+  if (!IVS) return vHome();
+  let h = topBar(t('ivT'), true);
+  if (IVS.i >= IVS.items.length) {
+    h += `<div class="result pop"><div class="emo">🎤</div><h2>${esc(t('ivDone'))}</h2><p class="muted">${esc(t('ivDoneD', { d: ivCount(2), n: LP.iv.length }))}</p>
+      <div class="rstats"><div><b>+${IVS.xp}</b><span>${esc(t('gainedXp'))}</span></div><div><b>${ivCount(2)}</b><span>${esc(t('ivCan'))}</span></div></div>
+      <ul class="list finds" style="text-align:left">` + IVS.items.map((q, i) => `<li><div class="hit"><span class="t">${esc(q.en)}</span><span class="m"><span class="tag ${RATE_CLS[IVS.rated[i]]}">${esc(t('ivR' + IVS.rated[i]))}</span></span></div></li>`).join('') + `</ul>
+      <button class="btn3d" data-act="iv">${esc(t('ivMore'))}</button><button class="ghost" data-act="home">${esc(t('toHome'))}</button></div>`;
+    return h;
+  }
+  const q = IVS.items[IVS.i], tp = TBY[q.tp], pts = LANG === 'en' ? q.ptsEn : q.pts;
+  h += `<div class="qhead"><span class="pill">${IVS.i + 1} / ${IVS.items.length}</span>${tp ? `<span class="tiny">${tp.icon} ${esc(tp.name)}</span>` : ''}</div>
+    <div class="lcard pop"><div class="qtype">${esc(t('ivType'))}</div><div class="qtext ivq">${md(q.en)}</div>${LANG === 'en' ? '' : `<p class="muted">${md(q.ko)}</p>`}`;
+  if (!IVS.shown) {
+    h += `<p class="muted">${esc(t('ivHow'))}</p><textarea id="ivtext" class="ivtext" placeholder="${esc(t('ivPh'))}" aria-label="${esc(t('ivPh'))}">${esc(IVS.text)}</textarea>
+      <button class="btn3d" data-act="ivShow">${esc(t('ivShow'))}</button>`;
+  } else {
+    if (IVS.text.trim()) h += `<div class="tipbox"><b>${esc(t('ivMine'))}</b><br>${esc(IVS.text)}</div>`;
+    h += `<div class="mission"><b>${esc(t('ivPts'))}</b><ul class="pts">` + pts.map(x => `<li>${md(x)}</li>`).join('') + `</ul></div>
+      <div class="fbrow">${LBY[q.l] ? `<button class="ghost" data-act="notes" data-id="${q.l}">📖 ${esc(t('notesBtn'))}</button>` : ''}<button class="ghost" data-act="ivAsk">🤖 ${esc(t('ivAsk'))}</button></div>
+      <p class="muted" style="margin-bottom:6px">${esc(t('ivRateQ'))}</p>
+      <div class="seg rate" role="group" aria-label="${esc(t('ivRateQ'))}">` + [0, 1, 2].map(k => `<button data-act="ivRate" data-id="${k}">${esc(t('ivR' + k))}</button>`).join('') + `</div>`;
+  }
+  return h + `</div>`;
+}
+function ivRate(k) {
+  const q = IVS.items[IVS.i], c = S.iv[q.id] || {};
+  S.iv[q.id] = { r: k, n: (c.n || 0) + 1, d: today() };
+  IVS.rated[IVS.i] = k; IVS.xp += 2; IVS.i++; IVS.shown = false; IVS.text = '';
+  gain(2, 'iv');
+  render(); window.scrollTo(0, 0);
+}
+function promptIv() {
+  const q = IVS.items[IVS.i], p = PL(), pts = LANG === 'en' ? q.ptsEn : q.pts;
+  return `${ME[LANG]}\n\n${p.iv(q.en, IVS.text.trim(), pts.map(x => '- ' + plain(x).replace(/`/g, '')).join('\n'))}`;
+}
+
 /* ----- 나 ----- */
 function skillMap() {
   return `<div class="legend"><span class="tag known">${esc(t('known'))}</span><span class="tag shaky">${esc(t('shaky'))}</span><span class="tag new">${esc(t('unknown'))}</span><span class="tag">${esc(t('notChecked'))}</span></div>
@@ -518,6 +649,15 @@ function startCheck() {
   Q = newSession('check', items, { res: {} });
   go({ name: 'check' });
 }
+// 주제 하나를 짧게 확인: 그 주제의 레슨에서 3문제 (O/X 는 찍기 쉬워서 빼요)
+function startTopicCheck(id) {
+  const tp = TBY[id]; if (!tp) return;
+  const items = [];
+  shuffle(tp.ls).forEach(l => { const qs = l.quiz.filter(q => q.t !== 'tf'); if (qs.length && items.length < 3) items.push(qs[Math.floor(Math.random() * qs.length)]); });
+  if (items.length < 2) return;
+  Q = newSession('tcheck', items, { topic: id });
+  go({ name: 'check' });
+}
 function startDaily() {
   const nx = nextLesson();
   if (dueList().length) startReview(nx); else if (nx) startLesson(nx.id, 'home');
@@ -532,6 +672,7 @@ function prepQ(it) {
   if (q.t === 'order') { let p; do { p = shuffle(q.lines.map((_, i) => i)); } while (q.lines.length > 1 && p.every((v, i) => q.lines[v] === q.lines[i])); it.perm = p; }
 }
 const cur = () => Q.items[Q.i];
+const isCheck = () => Q.kind === 'check' || Q.kind === 'tcheck';
 
 function vSession() {
   if (!Q) return vHome();
@@ -540,11 +681,11 @@ function vSession() {
   const it = cur(); if (!it.prepped) { prepQ(it); it.prepped = true; }
   const q = it.q, meta = QBY[q.id];
   const total = Q.items.length, pct = Math.round(Q.i / total * 100);
-  const title = Q.kind === 'lesson' ? `${Q.lesson.unit.icon} ${Q.lesson.title}` : Q.kind === 'boss' ? t('bossT', { u: Q.unit.title }) : Q.kind === 'check' ? t('checkT') : Q.kind === 'weak' ? t('weakT') : t('review');
+  const title = Q.kind === 'lesson' ? `${Q.lesson.unit.icon} ${Q.lesson.title}` : Q.kind === 'boss' ? t('bossT', { u: Q.unit.title }) : Q.kind === 'check' ? t('checkT') : Q.kind === 'tcheck' ? t('tcheckT', { t: TBY[Q.topic].name }) : Q.kind === 'weak' ? t('weakT') : t('review');
   let h = topBar(title, true);
   h += `<div class="prog" aria-label="${pct}%"><i style="width:${pct}%"></i></div>`;
-  h += `<div class="qhead"><span class="pill">${Q.i + 1} / ${total}</span>${Q.combo >= 2 && Q.kind !== 'check' ? `<span class="pill combo">${esc(t('combo', { n: Q.combo }))}</span>` : ''}${it.retry ? `<span class="pill">${esc(t('retry'))}</span>` : ''}
-    ${Q.kind !== 'lesson' ? `<span class="tiny">${meta.unit.icon} ${esc(Q.kind === 'check' ? meta.unit.title : meta.lesson.title)}</span>` : ''}</div>`;
+  h += `<div class="qhead"><span class="pill">${Q.i + 1} / ${total}</span>${Q.combo >= 2 && !isCheck() ? `<span class="pill combo">${esc(t('combo', { n: Q.combo }))}</span>` : ''}${it.retry ? `<span class="pill">${esc(t('retry'))}</span>` : ''}
+    ${Q.kind !== 'lesson' ? `<span class="tiny">${meta.unit.icon} ${esc(isCheck() ? meta.unit.title : meta.lesson.title)}</span>` : ''}</div>`;
   const A = it.ans != null; // 답했나
   h += `<div class="lcard pop${A && !it.ok ? ' shake' : ''}" style="border-top:6px solid ${meta.unit.color}">`;
   const TYPE = { mc: 'qMc', fill: 'qFill', tf: 'qTf', order: 'qOrder', bug: 'qBug', type: 'qType' };
@@ -583,7 +724,7 @@ function vSession() {
     h += `<form data-act="typeForm"><input id="typein" class="typein" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"
       aria-label="${esc(t('typeHere'))}" placeholder="${esc(t('typeHere'))}" value="${esc(it.typed || '')}" ${A ? 'disabled' : ''}>${A ? '' : `<button class="btn3d" type="submit">${esc(t('check'))}</button>`}</form>`;
   }
-  if (!A && Q.kind === 'check') h += `<button class="idk" data-act="idk">🤷 ${esc(t('idk'))}</button>`;
+  if (!A && isCheck()) h += `<button class="idk" data-act="idk">🤷 ${esc(t('idk'))}</button>`;
   if (A) {
     const right = it.ok;
     let ansTxt = '';
@@ -656,6 +797,11 @@ function vResult() {
     h += `<div class="emo">${pass ? '🏅' : '👾'}</div><h2>${esc(pass ? t('bossWin') : t('bossLose'))}</h2><p class="muted">${esc(t('bossStat', { r: Q.right, n: Q.items.length, p: pct }))}</p>${rstats}
       <p class="muted">${esc(pass ? t('bossBadge', { u: Q.unit.title }) : t('bossTry'))}</p>
       <button class="btn3d bad" data-act="boss" data-id="${Q.unit.id}">${esc(t('retry'))}</button>${home}`;
+  } else if (Q.kind === 'tcheck') {
+    const tp = TBY[Q.topic];
+    h += `<div class="emo">🧭</div><h2>${tp.icon} ${esc(tp.name)}</h2><p class="muted">${esc(t('tcheckStat', { r: Q.right, n: Q.items.length }))}</p>
+      <p><span class="tag ${RATE_CLS[Q.sug]}">${esc(t(RATE_KEY[Q.sug]))}</span></p><p class="muted">${esc(t('tcheckNote'))}</p>
+      <button class="btn3d" data-act="map">${esc(t('mapBack'))}</button>${home}`;
   } else {
     const known = UNITS.filter(u => S.skill[u.id] === 'known' && !isSkipped(u) && !unitStats(u).all);
     const rec = UNITS.find(u => u.track === 'eng' && S.skill[u.id] !== 'known' && !isSkipped(u) && !unitStats(u).all);
@@ -680,6 +826,7 @@ function answer(val) {
   else if (q.t === 'type') { it.typed = val; it.ans = val; ok = q.a.some(a => norm(a) === norm(val)); }
   it.ok = ok; it.gain = 0;
   const first = !it.retry;
+  if (Q.kind === 'tcheck') { if (ok) Q.right++; else Q.miss++; render(); return; }
   if (Q.kind === 'check') {
     // 진단은 점수만 세요 (XP·복습 상자 없음)
     const uid = QBY[q.id].unit.id, r = Q.res[uid] || (Q.res[uid] = { r: 0, n: 0 });
@@ -731,6 +878,12 @@ function finish() {
     Object.keys(Q.res).forEach(uid => { const r = Q.res[uid]; S.skill[uid] = r.r === r.n ? 'known' : r.r > 0 ? 'shaky' : 'new'; });
     S.skillAt = Date.now();
     Q.xp = 10; gain(10, 'check');
+  } else if (Q.kind === 'tcheck') {
+    // 짧은 확인: 다 맞히면 '설명할 수 있음', 반 이상이면 '애매', 아니면 '처음'. 지도에서 언제든 바꿀 수 있어요.
+    const n = Q.items.length;
+    Q.sug = Q.right === n ? 2 : Q.right * 2 >= n ? 1 : 0;
+    setRate(Q.topic, Q.sug);
+    Q.xp = 3; gain(3, 'check');
   } else {
     save();
   }
@@ -740,8 +893,8 @@ function finish() {
 /* ---------- AI에게 물어보기 ---------- */
 // 배경: 이력서 세션의 최신 포트폴리오(2026-12)에서. 연락처 같은 개인정보는 넣지 않아요.
 const ME = {
-  ko: '나는 컴퓨터공학·전자공학을 전공했고(2023 졸업), 2024년 11월부터 로봇 회사에서 현장·소프트웨어 엔지니어로 일해. 제철소와 발전소의 점검 로봇 21대를 설치·수리·시험하고, 열화상(LWIR)·RGB 카메라, 임베디드 리눅스와 systemd, LTE/5G 네트워크, Qualcomm 엣지 AI, ROS 2(사용자 수준), PyTorch를 다뤄. 현장 경험은 있지만 기초를 제대로 배운 적이 없어서 기초부터 실무 깊이까지 다시 다지는 중이야. 목표는 독일에서 로봇 엔지니어로 일하고, 나중에 자율 시스템 석사를 하는 것.',
-  en: "I studied computer science & electronics engineering (graduated 2023) and since Nov 2024 I've been a field & software engineer at a robotics company. I install, repair and test a fleet of 21 inspection robots in steelworks and a power plant, working with thermal (LWIR) and RGB cameras, embedded Linux and systemd, LTE/5G networking, edge AI on Qualcomm, ROS 2 (as a user) and PyTorch. I have field experience but was never properly trained in the fundamentals, so I'm rebuilding from the basics up to real depth. Goal: work as a robotics engineer in Germany, then a master's in autonomous systems."
+  ko: '나는 컴퓨터공학·전자공학을 전공했고(2023 졸업), 2024년 11월부터 로봇 회사에서 로봇 배치(deployment) 엔지니어로 일해. 산업 현장 점검 로봇의 설치·수리·시험에 참여했고, 임베디드 리눅스(ARM 보드)에서 도는 Python 서비스(systemd, 워치독, 로그 감시, 원격 접속), 벤더 C++ 카메라 SDK를 감싸는 얇은 C 레이어와 Python 바인딩(크로스 컴파일), 사설 LTE 회선 측정, 현장 데이터 검증 도구, 로그와 모터 전류로 고장 원인 찾기를 다뤄. 회사와 집에서 코드는 대부분 AI 에이전트가 쓰고, 나는 요구 사항·설계·보안을 정하고 테스트하고 운영해. 그래서 일은 많이 해냈지만 원리를 차근차근 배우지는 못했다고 느껴. 앞으로의 목표는 로봇 기술 지원·필드 서비스·시험 직무고(면접은 영어로 볼 수 있어야 해), 그러려면 그 코드를 AI 없이 읽고 설명하고 조금 고칠 수 있어야 해. 나중에는 석사도 하고 싶어. 설명은 짧고 쉽게, 결론부터 해줘. 왜 그렇게 동작하는지 먼저 알려주고, 내가 해보게 한 다음, 내가 다시 설명할 수 있는지 확인해줘. 예는 가능하면 내가 하는 일(로봇, 카메라, 네트워크, 홈서버)에서 들어줘. 한 번에 하나씩, 서두르지 않게.',
+  en: "I studied computer science & electronics engineering (graduated 2023) and since Nov 2024 I've worked as a robot deployment engineer at a robotics company. I took part in installing, repairing and testing inspection robots at industrial sites, and I work with Python services on embedded Linux (ARM boards: systemd, watchdogs, log monitoring, remote access), a thin C layer and Python binding around a vendor C++ camera SDK (cross-compiled), measuring private LTE links, tools that validate field data, and finding fault causes from logs and motor currents. At work and at home AI agents write most of my code: I set requirements, decide design and security, test and operate. So I've delivered a lot, but I feel I never learned the principles step by step. My next goal is robot technical support, field service and test work (with interviews in English), and for that I want to read, explain and make small changes to that code without the AI. Later I'd like to do a master's. Keep explanations short and plain, result first. Tell me why it works, then let me try, then check that I can explain it back. Take examples from my own work where you can (robots, cameras, networks, my home server). One thing at a time, without rushing."
 };
 const P = {
   ko: { progress: (d, n, L, u) => `(내 진도: 레슨 ${d}/${n} 완료, Lv.${L}${u ? `, 지금 「${u}」 공부 중` : ''})`, lessonQ: (u, l) => `「${u} › ${l}」 레슨의 문제야.`,
@@ -750,6 +903,7 @@ const P = {
     cardIntro: (u, l) => `「${u} › ${l}」 레슨에서 이 개념을 배우고 있어.`, tip: '팁',
     askCard: '이걸 일상 비유로 더 쉽게 설명해주고, 실제 로봇 회사 현장(카메라, 리눅스, ROS 2, 엣지 AI)에서 어디에 나오는지 예를 들어줘. 마지막에 내가 이해했는지 확인하는 질문 2개를 내줘. 한국어로, 기술 용어는 영어를 같이 적어줘.',
     tf: v => v ? 'O (맞다)' : 'X (틀리다)', line: n => `${n}번 줄`, orderAns: '위에 적힌 순서 그대로',
+    iv: (q, mine, pts) => `면접 연습 중이야. 면접은 영어로 봐.\n\n질문: ${q}\n\n${mine ? '내 답: ' + mine : '내 답은 말로 했어.'}\n\n좋은 답에 들어갈 핵심:\n${pts}\n\n면접관처럼 봐줘. ${mine ? '(1) 내 답에서 맞은 점, (2) 빠지거나 틀린 점, (3) 30초 안에 말할 수 있는 더 좋은 영어 답을 보여줘.' : '30초 안에 말할 수 있는 영어 모범 답을 보여줘.'} 그다음 꼬리 질문을 하나만 해줘. 내 실제 경험을 지어내지는 말고, 빈칸으로 남겨서 내가 채우게 해줘.`,
     teach: (u, l, hs) => `방금 「${u} › ${l}」 레슨을 끝냈어. 다룬 개념: ${hs}.\n\n파인만 방식으로 내가 정말 이해했는지 확인해줘. 개념을 하나씩, 내가 신입 동료에게 설명하듯 내 말로 설명하게 시켜줘. 네가 먼저 설명하지는 마. 내 설명마다 (1) 맞은 점, (2) 빠지거나 틀린 점, (3) 더 정확한 한 문장을 알려주고 다음 개념으로 넘어가줘. 마지막에는 현장 로봇·카메라·리눅스 일에서 이 개념이 나오는 상황을 하나 주고 내가 어떻게 할지 물어봐줘. 한국어로, 기술 용어는 영어를 같이 적어줘.` },
   en: { progress: (d, n, L, u) => `(My progress: ${d}/${n} lessons done, Lv.${L}${u ? `, currently studying "${u}"` : ''})`, lessonQ: (u, l) => `This question is from the "${u} › ${l}" lesson.`,
     q: 'Question', code: 'Code', opts: 'Options', lines: 'Lines', ans: 'Correct answer', mine: 'My answer', wrongTag: '(wrong)', ex: 'Explanation', idk: "I said I don't know",
@@ -757,6 +911,7 @@ const P = {
     cardIntro: (u, l) => `I'm learning this concept in the "${u} › ${l}" lesson.`, tip: 'Tip',
     askCard: 'Explain this more simply with an everyday analogy, and show where it appears in real robotics field work (cameras, Linux, ROS 2, edge AI). Then ask me 2 questions to check I understood.',
     tf: v => v ? 'True' : 'False', line: n => `line ${n}`, orderAns: 'the order listed above',
+    iv: (q, mine, pts) => `I'm practising for interviews, which will be in English.\n\nQuestion: ${q}\n\n${mine ? 'My answer: ' + mine : 'I answered out loud.'}\n\nKey points of a good answer:\n${pts}\n\nAct as the interviewer. ${mine ? 'Tell me (1) what was right in my answer, (2) what was missing or wrong, and (3) show a better answer I could say in 30 seconds.' : 'Show a model answer I could say in 30 seconds.'} Then ask exactly one follow-up question. Don't invent my real experience: leave blanks for me to fill in.`,
     teach: (u, l, hs) => `I just finished the "${u} › ${l}" lesson. Concepts covered: ${hs}.\n\nCheck whether I really understood it, Feynman style. One concept at a time, make me explain it in my own words as if to a new teammate. Don't explain first. After each of my explanations tell me (1) what was right, (2) what was missing or wrong, (3) one more precise sentence, then move to the next concept. At the end give me one situation from field robot, camera or Linux work where this concept shows up and ask what I would do.` }
 };
 const PL = () => P[LANG] || P.ko;
@@ -795,8 +950,17 @@ function profileMd() {
     : `- 레벨: Lv.${li.L} · ${S.xp} XP\n- 연속 학습: ${curStreak()}일 (최고 ${S.best || 0}일)\n- 완료 레슨: ${LESSONS.filter(isDone).length}/${LESSONS.length}\n\n## 월드별 (실력 진단 · 진도)\n`;
   UNITS.forEach(u => {
     const st = unitStats(u);
-    s += `- [${u.track === 'think' ? t('trackThink') : u.tier === 2 ? (en ? 'Stage 2' : '2단계') : (en ? 'Stage 1' : '1단계')}] ${u.title}: ${u.track === 'eng' ? skillName(S.skill[u.id]) + ' · ' : ''}${t('lessonsN', { d: st.d, n: st.n })}${isSkipped(u) ? ' · ' + t('skipped') : ''}${S.boss[u.id] != null ? ` · boss ${S.boss[u.id]}%` : ''}\n`;
+    s += `- [${u.track !== 'eng' ? TRACKS.find(x => x.id === u.track).name() : u.tier === 2 ? (en ? 'Stage 2' : '2단계') : (en ? 'Stage 1' : '1단계')}] ${u.title}: ${u.track === 'eng' ? skillName(S.skill[u.id]) + ' · ' : ''}${t('lessonsN', { d: st.d, n: st.n })}${isSkipped(u) ? ' · ' + t('skipped') : ''}${S.boss[u.id] != null ? ` · boss ${S.boss[u.id]}%` : ''}\n`;
   });
+  if (TOPICS.length) {
+    s += en ? `\n## My map: ${pathName()} (my own rating · lessons done)\n` : `\n## 내 지도: ${pathName()} (스스로 표시 · 끝낸 레슨)\n`;
+    TOPICS.forEach(tp => { const st = topicStats(tp), r = rateOf(tp.id); s += `- ${tp.name}: ${r == null ? t('notChecked') : t(RATE_KEY[r])} · ${st.d}/${st.n}\n`; });
+    const ivs = (LP.iv || []).filter(q => S.iv[q.id]);
+    if (ivs.length) {
+      s += en ? `\n## Interview questions I practised (my own rating)\n` : `\n## 연습한 면접 질문 (스스로 평가)\n`;
+      ivs.forEach(q => { s += `- ${q.en} → ${t('ivR' + S.iv[q.id].r)}\n`; });
+    }
+  }
   const weak = Object.entries(S.cards).filter(([id, c]) => QBY[id] && c.w > 0).sort((a, b) => (b[1].w - b[1].r * 0.5) - (a[1].w - a[1].r * 0.5)).slice(0, 12);
   s += en ? `\n## Questions I keep missing\n` : `\n## 자주 틀린 문제 (약한 부분)\n`;
   if (!weak.length) s += en ? `- none yet\n` : `- 아직 없음\n`;
@@ -817,7 +981,7 @@ function profileMd() {
 }
 
 /* ---------- 백업 파일 ---------- */
-const SYNC_FIELDS = ['xp', 'streak', 'best', 'lastDay', 'todayXp', 'goal', 'done', 'doneDay', 'cards', 'missions', 'boss', 'rot', 'skill', 'skillAt', 'skip', 'tour', 'rz', 'days', 'fz', 'fzUsed', 'fzEarn'];
+const SYNC_FIELDS = ['xp', 'streak', 'best', 'lastDay', 'todayXp', 'goal', 'done', 'doneDay', 'cards', 'missions', 'boss', 'rot', 'skill', 'skillAt', 'skip', 'tour', 'rz', 'days', 'fz', 'fzUsed', 'fzEarn', 'path', 'iv'];
 function packFields() { const s = {}; SYNC_FIELDS.forEach(k => { s[k] = S[k]; }); return s; }
 function backupText() { return JSON.stringify({ v: 1, app: 'learnhub', kind: 'backup', at: Date.now(), s: packFields() }); }
 const isFresh = s => !s.xp && !Object.keys(s.done || {}).length && !s.skillAt;
@@ -874,6 +1038,14 @@ function mergeState(L, R) {
   L.xp = Math.max(L.xp || 0, Math.floor(num(R.xp)));
   L.best = Math.max(L.best || 0, Math.floor(num(R.best)));
   L.tour = Math.max(L.tour || 0, num(R.tour));
+  // 지도 표시는 더 나중에 고친 쪽, 면접 연습은 질문마다 더 최근 것을 따라요
+  const rp = obj(R.path);
+  if (rp.rate && num(rp.at) > ((L.path || {}).at || 0)) {
+    const rate = {}; Object.keys(obj(rp.rate)).forEach(k => { const v = +rp.rate[k]; if (TBY[k] && [0, 1, 2].includes(v)) rate[k] = v; });
+    L.path = { on: rp.on ? 1 : 0, rate, at: num(rp.at) };
+  }
+  const ri = obj(R.iv); L.iv = L.iv || {};
+  Object.keys(ri).forEach(k => { const v = obj(ri[k]), r = +v.r; if (![0, 1, 2].includes(r) || !DAY_RE.test(v.d || '')) return; if (!L.iv[k] || v.d > L.iv[k].d) L.iv[k] = { r, n: Math.floor(num(v.n)) || 1, d: v.d }; });
   const rl = typeof R.lastDay === 'string' && DAY_RE.test(R.lastDay) ? R.lastDay : null;
   ['days', 'fzUsed'].forEach(k => { const r = obj(R[k]); L[k] = L[k] || {}; Object.keys(r).forEach(d => { if (DAY_RE.test(d) && r[d]) L[k][d] = 1; }); });
   // 얼음 개수와 과목 차례(rot)는 더 최근에 공부한 기기의 것을 따라요
@@ -1069,12 +1241,21 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'tab': setTab(id); break;
     case 'back': if (history.state) history.back(); else goBack(); break;
-    case 'home': Q = null; if (tab !== 'home') setTab('home'); else go({ name: 'home' }); break;
+    case 'home': Q = null; IVS = null; if (tab !== 'home') setTab('home'); else go({ name: 'home' }); break;
     case 'setLang': setLang(id); break;
     case 'daily': startDaily(); break;
     case 'review': startReview(null); break;
     case 'checkIntro': Q = null; go({ name: 'checkIntro' }); break;
     case 'checkStart': startCheck(); break;
+    case 'map': Q = null; if (tab !== 'home') { tab = 'home'; renderTabs(); } go({ name: 'map' }); break;
+    case 'rate': setRate(id, +b.dataset.k); render(); break;
+    case 'mapOpen': view.open = view.open === id ? null : id; render(); break;
+    case 'tcheck': startTopicCheck(id); break;
+    case 'pathToggle': S.path.on = S.path.on ? 0 : 1; S.path.at = Date.now(); save(); render(); toast(t(S.path.on ? 'pathOnToast' : 'pathOffToast')); break;
+    case 'iv': Q = null; startIv(); break;
+    case 'ivShow': IVS.text = ($('#ivtext') || {}).value || ''; IVS.shown = true; render(); break;
+    case 'ivRate': ivRate(+id); break;
+    case 'ivAsk': openSheet({ kind: 'ask', title: t('ivAskT'), text: promptIv() }); break;
     case 'idk': answer('idk'); break;
     case 'skipKnown': {
       UNITS.forEach(u => { if (S.skill[u.id] === 'known' && !isSkipped(u) && !unitStats(u).all) S.skip[u.id] = Date.now(); });
