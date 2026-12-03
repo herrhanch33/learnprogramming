@@ -1,54 +1,60 @@
 /* 학습 허브 · 앱 엔진
  * 화면: 오늘 / 배우기 / 독일어 / 말씀 / 나 (아래 탭)
- * 진도는 이 기기의 localStorage 에 저장돼요 (KEY). 나 탭에서 내보내기·가져오기 가능.
+ * 진도는 이 기기의 localStorage(KEY)에 자동 저장. 나 탭에서 백업 파일 저장·불러오기, 계정 동기화.
+ * 화면 글자는 i18n.js 의 t(), 레슨 영어판은 content/en/*.js 에 있어요.
  */
 'use strict';
+applyLang();
+document.documentElement.lang = LANG;
+document.body.classList.toggle('en', LANG === 'en');
 
-/* ---------- 과목(트랙)과 다른 앱 ---------- */
+/* ---------- 과목(트랙) · 단계 · 다른 앱 ---------- */
 const TRACKS = [
-  { id: 'eng', icon: '💻', name: '엔지니어링', sub: '프로그래밍 · AI · 로봇' },
-  { id: 'think', icon: '📐', name: '수학·생각', sub: '선형대수 · 공학 수학 · 논리 · 논문', soon: true }
+  { id: 'eng', icon: '💻', name: () => t('trackEng'), sub: () => t('trackEngSub') },
+  { id: 'think', icon: '📐', name: () => t('trackThink'), sub: () => t('trackThinkSub'), soon: true }
 ];
+const TIERS = { 1: { name: () => t('tier1'), desc: () => t('tier1d') }, 2: { name: () => t('tier2'), desc: () => t('tier2d') } };
+const COLORS = { u1: '#7b61ff', u2: '#2f9e44', u3: '#1c7ed6', u4: '#5c6b7a', u5: '#e8590c', u6: '#0ca678', u7: '#3b5bdb', u8: '#c2255c',
+  u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4' };
 // 세 앱이 같은 사이트(herrhanch33.github.io)의 옆 폴더라서 진도를 함께 읽을 수 있어요.
-// 이 앱이 /learnprogramming/ 폴더에서 열렸으면 옆 폴더로, 아니면 실제 주소로 열어요.
 const SIB = /\/learnprogramming\//.test(location.pathname) ? '../' : 'https://herrhanch33.github.io/';
 const SIBLINGS = {
-  de: { name: '독일어', icon: '🇩🇪', url: SIB + 'learngerman/', sub: '독일어 놀이터' },
-  bible: { name: '말씀', icon: '📖', url: SIB + 'memorizeword/', sub: '말씀암송 놀이터' }
+  de: { icon: '🇩🇪', url: SIB + 'learngerman/', name: { ko: '독일어 놀이터', en: 'German playground' } },
+  bible: { icon: '📖', url: SIB + 'memorizeword/', name: { ko: '말씀암송 놀이터', en: 'Bible verse playground' } }
 };
-const TABS = [
-  { id: 'home', icon: '🏠', name: '오늘' },
-  { id: 'learn', icon: '🧭', name: '배우기' },
-  { id: 'de', icon: '🇩🇪', name: '독일어' },
-  { id: 'bible', icon: '📖', name: '말씀' },
-  { id: 'me', icon: '🙂', name: '나' }
-];
+const sibName = id => SIBLINGS[id].name[LANG] || SIBLINGS[id].name.ko;
+const TABS = [{ id: 'home', icon: '🏠', k: 'tabHome' }, { id: 'learn', icon: '🗺️', k: 'tabLearn' },
+  { id: 'de', icon: '🇩🇪', k: 'tabDe' }, { id: 'bible', icon: '📖', k: 'tabBible' }, { id: 'me', icon: '🤖', k: 'tabMe' }];
+// 독일어·말씀 앱과 같은 동기화 서버. 학습 허브 자리(/hub)는 docs/SYNC.md 대로 서버에 추가해야 해요.
+const SYNC_URL = 'https://amsong-sync.tail4c443c.ts.net/hub';
 
 /* ---------- 콘텐츠 색인 ---------- */
 const UNITS = LP.units;
-const LESSONS = [];           // 추천 순서대로 모든 레슨
-const LBY = {};               // lessonId -> lesson
-const QBY = {};               // qid -> {q, lesson, unit}
+const LESSONS = [], LBY = {}, QBY = {};
 UNITS.forEach((u, ui) => {
-  u.n = ui + 1;
+  u.n = ui + 1; u.color = COLORS[u.id] || '#10806f';
   u.lessons.forEach((l, li) => {
-    l.unit = u; l.n = li + 1;
-    LESSONS.push(l); LBY[l.id] = l;
+    l.unit = u; l.n = li + 1; LESSONS.push(l); LBY[l.id] = l;
     l.quiz.forEach((q, qi) => { q.id = l.id + '-' + qi; QBY[q.id] = { q, lesson: l, unit: u }; });
   });
 });
+const UBY = {}; UNITS.forEach(u => { UBY[u.id] = u; });
 
 /* ---------- 날짜 ---------- */
 function dayStr(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function addDays(n, from = new Date()) { const d = new Date(from); d.setDate(d.getDate() + n); return dayStr(d); }
 const today = () => dayStr();
 const yesterday = () => addDays(-1);
+const daysSince = ts => Math.floor((Date.now() - ts) / 864e5);
+const fmtDate = ts => new Date(ts).toLocaleString(LANG === 'en' ? 'en-US' : 'ko-KR', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /* ---------- 저장 ---------- */
 const KEY = 'learnhub-v1';
 function blank() {
   return { v: 1, xp: 0, streak: 0, best: 0, lastDay: null, todayXp: { day: null, xp: 0 }, goal: 40,
-    done: {}, doneDay: {}, cards: {}, missions: {}, boss: {}, rot: 0, log: [], tour: 0, updatedAt: 0 };
+    done: {}, doneDay: {}, cards: {}, missions: {}, boss: {}, rot: 0, log: [], tour: 0,
+    skill: {}, skillAt: 0, skip: {}, backupAt: 0, acct: null, syncAt: 0, rz: 0, updatedAt: 0 };
 }
 function load() {
   try {
@@ -58,35 +64,34 @@ function load() {
   return blank();
 }
 let S = load();
-function save() { S.updatedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+function store() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+function save() { S.updatedAt = Date.now(); store(); syncSoon(); }
 
 /* ---------- 레벨 ---------- */
 const LV_AT = [0, 50, 120, 220, 350, 520, 740, 1000, 1300, 1650, 2050, 2500, 3000, 3600, 4300, 5100];
-const LV_T = ['🔩 나사 하나', '🔌 전선 한 가닥', '🔋 배터리 충전', '🧩 회로 기판', '👀 센서 눈뜸', '🛞 첫 바퀴', '🚶 걸음마 로봇', '🗺️ 길 찾는 로봇',
-  '🦾 팔 달린 로봇', '🧠 생각하는 로봇', '👁️ 보는 로봇', '🤝 협동 로봇', '🚀 자율주행 로봇', '🛰️ 로봇 군단 지휘관', '🏆 로봇 엔지니어', '👑 로봇 마스터'];
 function lvl(xp = S.xp) { let L = 1; while (L < LV_AT.length && xp >= LV_AT[L]) L++; return L; }
+const lvTitle = L => t('levels')[L - 1];
 function lvInfo() {
   const L = lvl(), lo = LV_AT[L - 1], hi = LV_AT[L];
-  return { L, title: LV_T[L - 1], pct: hi ? Math.round((S.xp - lo) / (hi - lo) * 100) : 100, toNext: hi ? hi - S.xp : 0 };
+  return { L, title: lvTitle(L), pct: hi ? Math.round((S.xp - lo) / (hi - lo) * 100) : 100, toNext: hi ? hi - S.xp : 0 };
 }
 const curStreak = () => (S.lastDay === today() || S.lastDay === yesterday()) ? S.streak : 0;
 const todayXp = () => S.todayXp.day === today() ? S.todayXp.xp : 0;
 
 function gain(x, why) {
   if (!x) return;
-  const L0 = lvl();
-  const t = today();
-  if (S.lastDay !== t) {
+  const L0 = lvl(), d = today();
+  if (S.lastDay !== d) {
     S.streak = S.lastDay === yesterday() ? S.streak + 1 : 1;
-    S.lastDay = t;
+    S.lastDay = d;
     S.best = Math.max(S.best || 0, S.streak);
-    if (S.streak > 1) toast('🔥 ' + S.streak + '일 연속 학습!');
+    if (S.streak > 1) toast(t('streakToast', { n: S.streak }));
   }
-  if (S.todayXp.day !== t) S.todayXp = { day: t, xp: 0 };
+  if (S.todayXp.day !== d) S.todayXp = { day: d, xp: 0 };
   const before = S.todayXp.xp;
   S.todayXp.xp += x; S.xp += x;
-  if (before < S.goal && S.todayXp.xp >= S.goal) toast('🎯 오늘 목표 달성!');
-  if (lvl() > L0) toast('⬆️ 레벨 업! ' + LV_T[lvl() - 1]);
+  if (before < S.goal && S.todayXp.xp >= S.goal) { toast(t('goalToast')); confetti(60); }
+  if (lvl() > L0) { toast(t('lvToast', { t: lvTitle(lvl()) })); confetti(90); }
   S.log.unshift({ t: Date.now(), k: why || '', x });
   S.log = S.log.slice(0, 300);
   save();
@@ -94,36 +99,38 @@ function gain(x, why) {
 
 /* ---------- 간격 반복 (라이트너 상자) ---------- */
 const INTERVAL = [0, 1, 2, 4, 7, 15, 30, 60]; // 상자 1~7 → 며칠 뒤
-function card(qid) { return S.cards[qid] || (S.cards[qid] = { b: 0, d: null, w: 0, r: 0 }); }
-function addToDeck(qid) { const c = card(qid); if (!c.b) { c.b = 1; c.d = addDays(1); } }
+function card(qid) { return S.cards[qid] || (S.cards[qid] = { b: 0, d: null, w: 0, r: 0, t: 0 }); }
+function addToDeck(qid) { const c = card(qid); if (!c.b) { c.b = 1; c.d = addDays(1); c.t = Date.now(); } }
 function grade(qid, ok, srs) {
   const c = card(qid);
   if (ok) c.r++; else c.w++;
+  c.t = Date.now();
   if (srs && c.b) {
     if (ok) { c.b = Math.min(7, c.b + 1); c.d = addDays(INTERVAL[c.b]); }
     else { c.b = 1; c.d = addDays(1); }
   }
 }
 function dueList() {
-  const t = today();
-  return Object.keys(S.cards).filter(id => QBY[id] && S.cards[id].b && S.cards[id].d && S.cards[id].d <= t)
+  const d = today();
+  return Object.keys(S.cards).filter(id => QBY[id] && S.cards[id].b && S.cards[id].d && S.cards[id].d <= d)
     .sort((a, b) => (S.cards[a].d < S.cards[b].d ? -1 : 1));
 }
 
 /* ---------- 진도 계산 ---------- */
 const isDone = l => !!S.done[l.id];
+const isSkipped = u => (S.skip[u.id] || 0) > 0; // 건너뛰면 +시각, 되돌리면 -시각 (동기화에서 나중 것이 이겨요)
 function unitStats(u) {
   const n = u.lessons.length, d = u.lessons.filter(isDone).length;
   const stars = u.lessons.reduce((s, l) => s + (S.done[l.id] || 0), 0);
-  return { n, d, stars, all: d === n };
+  return { n, d, stars, all: d === n, pct: Math.round(d / n * 100) };
 }
-function unlocked(l) { const i = l.unit.lessons.indexOf(l); return i === 0 || isDone(l.unit.lessons[i - 1]); }
-function nextInTrack(tr) { return LESSONS.find(l => l.unit.track === tr && !isDone(l)) || null; }
+function unlocked(l) { const i = l.unit.lessons.indexOf(l); return i === 0 || isSkipped(l.unit) || isDone(l.unit.lessons[i - 1]); }
+function nextInTrack(tr) { return LESSONS.find(l => l.unit.track === tr && !isSkipped(l.unit) && !isDone(l)) || null; }
 // 과목을 돌아가며(rotate) 다음 레슨을 고르기
 function nextLesson() {
-  const open = TRACKS.filter(t => !t.soon && nextInTrack(t.id));
+  const open = TRACKS.filter(x => !x.soon && nextInTrack(x.id));
   if (!open.length) return null;
-  return nextInTrack(open[S.rot % open.length].id);
+  return nextInTrack(open[(S.rot || 0) % open.length].id);
 }
 const doneToday = () => Object.values(S.doneDay || {}).includes(today());
 
@@ -146,19 +153,51 @@ function sibling(id) {
 const $ = s => document.querySelector(s);
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 // **굵게**, `코드`, 줄바꿈
-function md(s) {
-  return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-}
+function md(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+const plain = s => String(s || '').replace(/\*\*/g, '');
 const codeBlock = c => c ? '<pre class="code"><code>' + esc(c) + '</code></pre>' : '';
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function stars(n, max = 3) { let s = ''; for (let i = 0; i < max; i++) s += i < n ? '★' : '<span class="off">★</span>'; return '<span class="stars" aria-label="별 ' + n + '개">' + s + '</span>'; }
+function stars(n, max = 3) { let s = ''; for (let i = 0; i < max; i++) s += i < n ? '★' : '<span class="off">★</span>'; return '<span class="stars" aria-label="' + n + '/' + max + '">' + s + '</span>'; }
+const ring = (p, c, inner, sz = 52) => `<span class="ring" style="--p:${p};--c:${c};--sz:${sz}px" aria-hidden="true"><span>${inner}</span></span>`;
 let toastT = 0;
 function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600);
+  const el = $('#toast'); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2800);
+}
+const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function confetti(n) {
+  if (reduced()) return;
+  const fx = $('#fx'), cols = ['#f6c445', '#10806f', '#2b5fd0', '#e8590c', '#c2255c', '#5fb8ff', '#2f9e44'];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('i');
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.background = cols[i % cols.length];
+    el.style.setProperty('--x', (Math.random() * 160 - 80) + 'px');
+    el.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+    el.style.setProperty('--d', (1.2 + Math.random() * 1.2) + 's');
+    el.style.animationDelay = Math.random() * .3 + 's';
+    fx.appendChild(el);
+  }
+  setTimeout(() => { fx.innerHTML = ''; }, 3000);
 }
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
 const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r="1.4" fill="currentColor"/><circle cx="15" cy="13" r="1.4" fill="currentColor"/><path d="M2 12v3M22 12v3"/></svg>';
+
+// 레벨이 오를수록 로봇이 자라요: 안테나(2) 팔(4) 바퀴(6) 빛나는 눈(8) 제트(11) 왕관(15)
+function mascot(L) {
+  const eye = L >= 8 ? '#5ff7d2' : '#8fd3ff';
+  let s = '<svg class="mascot bob" viewBox="0 0 100 100" aria-hidden="true">';
+  if (L >= 11) s += '<path d="M36 84q4 16 8 0zM56 84q4 16 8 0z" fill="#ffb347"/><path d="M38 84q2 9 4 0zM58 84q2 9 4 0z" fill="#fff3a0"/>';
+  if (L >= 6) s += '<circle cx="34" cy="84" r="7" fill="#2b2f38"/><circle cx="66" cy="84" r="7" fill="#2b2f38"/><circle cx="34" cy="84" r="2.5" fill="#9aa3b2"/><circle cx="66" cy="84" r="2.5" fill="#9aa3b2"/>';
+  if (L >= 4) s += '<rect x="11" y="56" width="15" height="7" rx="3.5" fill="#e9eef5"/><circle cx="11" cy="59.5" r="5" fill="#f6c445"/><rect x="74" y="56" width="15" height="7" rx="3.5" fill="#e9eef5"/><circle cx="89" cy="59.5" r="5" fill="#f6c445"/>';
+  s += '<rect x="25" y="50" width="50" height="32" rx="11" fill="#f4f7fb"/><rect x="39" y="59" width="22" height="13" rx="4" fill="#10806f"/><circle cx="45" cy="65.5" r="2" fill="#f6c445"/><circle cx="55" cy="65.5" r="2" fill="#5fb8ff"/>';
+  if (L >= 15) s += '<path d="M35 19l3-12 7 7 5-10 5 10 7-7 3 12z" fill="#f6c445" stroke="#b98b10" stroke-width="1.5"/>';
+  else if (L >= 2) s += '<line x1="50" y1="19" x2="50" y2="8" stroke="#f4f7fb" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="7" r="4.5" fill="#f6c445"/>';
+  s += '<rect x="21" y="17" width="58" height="38" rx="15" fill="#f4f7fb"/><rect x="28" y="24" width="44" height="24" rx="9" fill="#1d2129"/>';
+  s += `<circle cx="41" cy="35" r="4.5" fill="${eye}"/><circle cx="59" cy="35" r="4.5" fill="${eye}"/><path d="M44 41.5q6 4.5 12 0" stroke="${eye}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  if (L >= 8) s += `<circle cx="41" cy="35" r="7.5" fill="${eye}" opacity=".25"/><circle cx="59" cy="35" r="7.5" fill="${eye}" opacity=".25"/>`;
+  return s + '</svg>';
+}
 
 /* ---------- 상태 ---------- */
 let tab = 'home';
@@ -169,8 +208,8 @@ let sheet = null;      // 열린 아래 시트
 /* ---------- 탭 ---------- */
 function renderTabs() {
   const due = dueList().length;
-  $('#tabbar').innerHTML = TABS.map(t => `<button role="tab" aria-selected="${tab === t.id}" data-act="tab" data-id="${t.id}">
-    <span class="ic" aria-hidden="true">${t.icon}</span><span>${t.name}</span>${t.id === 'home' && due && tab !== 'home' ? '<i class="dot" aria-label="복습 있음"></i>' : ''}</button>`).join('');
+  $('#tabbar').innerHTML = TABS.map(x => `<button role="tab" aria-selected="${tab === x.id}" data-act="tab" data-id="${x.id}">
+    <span class="ic" aria-hidden="true">${x.icon}</span><span>${esc(t(x.k))}</span>${x.id === 'home' && due && tab !== 'home' ? '<i class="dot"></i>' : ''}</button>`).join('');
 }
 function setTab(id) {
   tab = id;
@@ -181,7 +220,7 @@ function setTab(id) {
     let f = document.getElementById('fr-' + id);
     if (!f) {
       f = document.createElement('iframe');
-      f.id = 'fr-' + id; f.title = fr.sub; f.src = fr.url; f.loading = 'eager';
+      f.id = 'fr-' + id; f.title = sibName(id); f.src = fr.url; f.loading = 'eager';
       f.setAttribute('allow', 'autoplay; clipboard-write');
       $('#frames').appendChild(f);
     }
@@ -200,198 +239,244 @@ function goBack() {
   if (sheet) { closeSheet(); return; }
   const n = view.name;
   if (n === 'lesson' || n === 'boss') { Q = null; go(view.from === 'home' ? { name: 'home' } : { name: 'unit', id: view.unitId }); }
-  else if (n === 'review') { Q = null; go({ name: 'home' }); }
+  else if (n === 'review' || n === 'check' || n === 'checkIntro') { Q = null; go({ name: tab === 'me' ? 'me' : 'home' }); }
   else if (n === 'unit') go({ name: 'learn' });
   else go({ name: tab });
 }
 function render() {
-  const n = view.name;
-  const html = n === 'home' ? vHome() : n === 'learn' ? vLearn() : n === 'unit' ? vUnit() : n === 'me' ? vMe()
-    : (n === 'lesson' || n === 'review' || n === 'boss') ? vSession() : vHome();
-  $('#app').innerHTML = html;
+  const V = { home: vHome, learn: vLearn, unit: vUnit, me: vMe, checkIntro: vCheckIntro, lesson: vSession, review: vSession, boss: vSession, check: vSession };
+  $('#app').innerHTML = (V[view.name] || vHome)();
   const inp = $('#typein'); if (inp && !inp.disabled) inp.focus();
 }
 function topBar(title, back) {
   if (!back) return `<header class="top"><div class="logo" aria-hidden="true">${LOGO}</div><h1>${esc(title)}</h1><span class="spacer"></span>
-    <span class="chip" title="연속 학습">🔥 ${curStreak()}일</span></header>`;
-  return `<header class="top"><button class="backbtn" data-act="back" aria-label="뒤로">${BACK}뒤로</button><span class="vtitle">${esc(title)}</span></header>`;
+    <span class="chip" title="${esc(t('streakTitle'))}">🔥 ${esc(t('streakDays', { n: curStreak() }))}</span>
+    <button class="chip lang" data-act="setLang" data-id="${LANG === 'en' ? 'ko' : 'en'}" aria-label="${LANG === 'en' ? '한국어로 보기' : 'Switch to English'}">${LANG === 'en' ? '한' : 'EN'}</button></header>`;
+  return `<header class="top"><button class="backbtn" data-act="back" aria-label="${esc(t('back'))}">${BACK}${esc(t('back'))}</button><span class="vtitle">${esc(title)}</span></header>`;
+}
+function heroBlock(extra) {
+  const li = lvInfo();
+  return `<section class="hero pop"><div class="herotop">${mascot(li.L)}<div><div class="hsub">${esc(t('lv', { n: li.L }))} · ${esc(t('xp', { n: S.xp.toLocaleString() }))}</div>
+    <h2>${esc(li.title)}</h2><div class="hsub">${esc(li.toNext ? t('toNext', { n: li.toNext }) : t('maxLevel'))}</div></div></div>
+    <div class="xpbar" aria-hidden="true"><i style="width:${li.pct}%"></i></div>${extra || ''}</section>`;
 }
 
 /* ----- 오늘 ----- */
 function vHome() {
-  const li = lvInfo(), due = dueList().length, nx = nextLesson(), tx = todayXp();
+  const due = dueList().length, nx = nextLesson(), tx = todayXp();
   const gpct = Math.min(100, Math.round(tx / S.goal * 100));
   const total = LESSONS.length, dn = LESSONS.filter(isDone).length;
-  let h = topBar('학습 허브');
-  h += `<section class="hero pop"><h2>${esc(li.title)}</h2><div class="muted">Lv.${li.L} · ${S.xp.toLocaleString()} XP${li.toNext ? ` · 다음 레벨까지 ${li.toNext} XP` : ''}</div>
-    <div class="bar" aria-hidden="true"><i style="width:${li.pct}%"></i></div>
-    <div class="stats"><div class="stat"><b>🔥 ${curStreak()}</b><span>연속 일수</span></div>
-    <div class="stat"><b>${tx}<span style="font-size:14px;opacity:.7">/${S.goal}</span></b><span>오늘 XP</span></div>
-    <div class="stat"><b>${dn}<span style="font-size:14px;opacity:.7">/${total}</span></b><span>완료 레슨</span></div></div>
-    <div class="tiny" style="color:inherit;opacity:.8;margin:10px 0 0">🎯 오늘 목표 ${tx >= S.goal ? '달성!' : `${S.goal - tx} XP 남음`}</div>
-    <div class="bar thin" aria-label="오늘 목표 ${gpct}%"><i style="width:${gpct}%"></i></div></section>`;
-  if (due || nx) {
-    const sub = [due ? `복습 ${Math.min(due, 10)}문제` : '', nx ? `새 레슨: ${nx.title}` : ''].filter(Boolean).join(' → ');
-    h += `<button class="cta" data-act="daily"><span class="big" aria-hidden="true">▶️</span><span><span class="cta-main">오늘의 학습 시작</span><span class="cta-sub">${esc(sub)}</span></span></button>`;
-  } else {
-    h += `<div class="card">🎉 준비된 레슨을 모두 끝냈어요! 복습이 생기면 여기에 나타나요.</div>`;
+  let h = topBar(t('appName'));
+  h += heroBlock(`<div class="stats"><div class="stat"><b>🔥 ${curStreak()}</b><span>${esc(t('statStreak'))}</span></div>
+    <div class="stat"><b>${tx}<small>/${S.goal}</small></b><span>${esc(t('statToday'))}</span></div>
+    <div class="stat"><b>${dn}<small>/${total}</small></b><span>${esc(t('statLessons'))}</span></div></div>
+    <div class="hsub" style="margin-top:12px">${esc(tx >= S.goal ? t('goalDone') : t('goalLeft', { n: S.goal - tx }))}</div>
+    <div class="xpbar" style="height:8px;margin-top:6px" aria-hidden="true"><i style="width:${gpct}%"></i></div>`);
+  if (!S.skillAt) {
+    h += `<button class="cta gold" data-act="checkIntro"><span class="big" aria-hidden="true">🧭</span><span><span class="cta-main">${esc(t('checkCta'))}</span><span class="cta-sub">${esc(t('checkCtaSub'))}</span></span></button>`;
   }
-  if (due && nx) h += `<button class="cta second" data-act="review"><span class="big" aria-hidden="true">🔁</span><span><span class="cta-main">복습만 하기</span><span class="cta-sub">오늘 다시 볼 문제 ${due}개</span></span></button>`;
+  if (due || nx) {
+    const sub = [due ? t('dailySubReview', { n: Math.min(due, 10) }) : '', nx ? t('dailySubNew', { t: nx.title }) : ''].filter(Boolean).join(' → ');
+    h += `<button class="cta${S.skillAt ? '' : ' second'}" data-act="daily"><span class="big" aria-hidden="true">▶️</span><span><span class="cta-main">${esc(t('startDaily'))}</span><span class="cta-sub">${esc(sub)}</span></span></button>`;
+  } else {
+    h += `<div class="card">${esc(t('allDone'))}</div>`;
+  }
+  if (due && nx) h += `<button class="cta second" data-act="review"><span class="big" aria-hidden="true">🔁</span><span><span class="cta-main">${esc(t('reviewOnly'))}</span><span class="cta-sub">${esc(t('reviewOnlySub', { n: due }))}</span></span></button>`;
 
-  // 오늘 할 일: 과목을 돌아가며
   const de = sibling('de'), bi = sibling('bible');
-  const todo = (on, icon, t, m, act, id) => `<button class="todo${on ? ' on' : ''}" data-act="${act}" data-id="${id || ''}"><span class="ck" aria-hidden="true">${on ? '✓' : ''}</span>
-    <span class="main"><span class="t">${icon} ${esc(t)}</span><span class="m">${esc(m)}</span></span><span aria-hidden="true">›</span></button>`;
-  h += `<h2 class="secttl">오늘 할 일</h2><div class="card" style="padding:4px 12px">`;
-  h += todo(doneToday(), '💻', '엔지니어링 레슨 1개', nx ? `다음: 월드 ${nx.unit.n} · ${nx.title}` : '모두 완료!', 'daily');
-  h += todo(de && de.today, '🇩🇪', '독일어 5분', de ? `${de.xp.toLocaleString()} XP · 🔥 ${de.streak}일` : '독일어 놀이터 열기', 'tab', 'de');
-  h += todo(bi && bi.today, '📖', '말씀 한 구절', bi ? `${bi.xp.toLocaleString()} XP · 🔥 ${bi.streak}일` : '말씀암송 놀이터 열기', 'tab', 'bible');
+  const todo = (on, icon, tt, m, act, id) => `<button class="todo${on ? ' on' : ''}" data-act="${act}" data-id="${id || ''}"><span class="ck" aria-hidden="true">${on ? '✓' : ''}</span>
+    <span class="main"><span class="t">${icon} ${esc(tt)}</span><span class="m">${esc(m)}</span></span><span aria-hidden="true">›</span></button>`;
+  h += `<h2 class="secttl">${esc(t('todayTodo'))}</h2><div class="card" style="padding:4px 14px">`;
+  h += todo(doneToday(), '💻', t('todoEng'), nx ? t('todoEngNext', { u: nx.unit.title, t: nx.title }) : t('todoEngDone'), 'daily');
+  h += todo(de && de.today, '🇩🇪', t('todoDe'), de ? t('sibStat', { x: de.xp.toLocaleString(), s: de.streak }) : t('todoDeOpen'), 'tab', 'de');
+  h += todo(bi && bi.today, '📖', t('todoBible'), bi ? t('sibStat', { x: bi.xp.toLocaleString(), s: bi.streak }) : t('todoBibleOpen'), 'tab', 'bible');
   h += `</div>`;
 
-  if (nx) {
-    h += `<h2 class="secttl">지금 배우는 월드</h2>`;
-    const u = nx.unit, st = unitStats(u);
-    h += `<button class="wrow" data-act="unit" data-id="${u.id}"><span class="ico" aria-hidden="true">${u.icon}</span><span class="main"><span class="t">${u.n}. ${esc(u.title)}</span>
-      <span class="m">${esc(u.why)}</span><span class="bar thin"><i style="width:${Math.round(st.d / st.n * 100)}%"></i></span></span><span class="side">${st.d}/${st.n}</span></button>`;
+  if (nx) h += `<h2 class="secttl">${esc(t('nowWorld'))}</h2><ul class="list">${worldCard(nx.unit, true)}</ul>`;
+  if (S.skillAt) h += `<button class="cta second" data-act="checkIntro"><span class="big" aria-hidden="true">🧭</span><span><span class="cta-main">${esc(t('checkAgain'))}</span><span class="cta-sub">${esc(t('checkAgainSub', { d: fmtDate(S.skillAt) }))}</span></span></button>`;
+  if (dn >= 3 && !S.acct && (!S.backupAt || daysSince(S.backupAt) >= 7)) {
+    h += `<button class="card" style="display:block;width:100%;text-align:left" data-act="tab" data-id="me">${esc(S.backupAt ? t('backupNudge', { n: daysSince(S.backupAt) }) : t('backupNudgeNever'))}</button>`;
   }
   if (!S.tour) {
-    h += `<div class="card"><b>👋 처음 오셨네요!</b><p class="muted">매일 <b>오늘의 학습</b> 버튼 하나만 누르면 돼요. 복습 → 새 레슨 순서로, 하루 10분.
-      어려운 문제는 <b>🤖 AI에게 물어보기</b>로 Claude나 Gemini에게 바로 물어볼 수 있어요. 아래 탭으로 독일어와 말씀도 이어서 해요.</p>
-      <button class="ghost" data-act="tourOk">알겠어요</button></div>`;
+    h += `<div class="card"><b>${esc(t('welcomeT'))}</b><p class="muted">${md(t('welcomeB'))}</p><button class="ghost" data-act="tourOk">${esc(t('gotIt'))}</button></div>`;
   }
   return h;
+}
+
+const SKL = { known: 'known', shaky: 'shaky', new: 'unknown' };
+function worldCard(u, isNext) {
+  const st = unitStats(u), sk = S.skill[u.id], sp = isSkipped(u);
+  return `<li><button class="world${isNext ? ' next' : ''}${sp ? ' skipped' : ''}" style="--c:${u.color}" data-act="unit" data-id="${u.id}">
+    ${ring(st.pct, u.color, u.icon, 56)}<span class="main"><span class="t">${esc(u.title)}</span>${u.alt && u.alt !== u.title ? `<span class="m">${esc(u.alt)}</span>` : ''}
+    <span class="m">${esc(t('lessonsN', { d: st.d, n: st.n }))}${S.boss[u.id] >= 80 ? ' · 🏅' : ''}</span></span>
+    <span class="side">${sp ? `<span class="tag">${esc(t('skipped'))}</span>` : ''}${sk ? `<span class="tag ${sk}">${esc(t(SKL[sk]))}</span>` : ''}</span></button></li>`;
 }
 
 /* ----- 배우기 ----- */
 function vLearn() {
   const tr = view.track || 'eng';
-  let h = topBar('배우기');
-  h += `<div class="tabs" role="group" aria-label="과목">` + TRACKS.map(t => `<button aria-pressed="${t.id === tr}" data-act="track" data-id="${t.id}">${t.icon} ${esc(t.name)}</button>`).join('') + `</div>`;
-  const T = TRACKS.find(t => t.id === tr);
+  let h = topBar(t('learnTitle'));
+  h += `<div class="seg" role="group" aria-label="${esc(t('learnTitle'))}">` + TRACKS.map(x => `<button aria-pressed="${x.id === tr}" data-act="track" data-id="${x.id}">${x.icon} ${esc(x.name())}<br><small>${esc(x.sub())}</small></button>`).join('') + `</div>`;
+  const T = TRACKS.find(x => x.id === tr);
   if (T.soon) {
-    return h + `<div class="card"><b>📐 수학·생각 트랙은 준비 중이에요</b><p class="muted">다음 업데이트에서 이 순서로 열려요:</p>
-      <ol class="muted"><li>선형대수 (벡터, 행렬, 고유값, 좌표 변환)</li><li>공학 수학 (미분·적분, 최적화)</li><li>확률·통계 (분포, 베이즈, 칼만 필터의 직관)</li>
-      <li>논리적 사고 (문제 쪼개기, 가설과 검증, 디버깅 사고법)</li><li>논문 읽기·쓰기 (구조, 3단계 읽기, 기술 영어)</li></ol>
-      <p class="muted">그동안 엔지니어링 월드 5 「로봇을 위한 쉬운 수학」에서 기초를 먼저 다질 수 있어요.</p></div>`;
+    return h + `<div class="card"><b>${esc(t('thinkSoonT'))}</b><ol class="muted">${t('thinkSoonList').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <p class="muted">${esc(t('thinkSoonB'))}</p></div>`;
   }
   const nx = nextInTrack(tr);
-  h += `<p class="muted">${esc(T.sub)} · 위에서부터 차례로 하면 가장 쉬워요. 어느 월드든 바로 시작할 수 있어요.</p><ul class="list">`;
-  UNITS.filter(u => u.track === tr).forEach(u => {
-    const st = unitStats(u), isNext = nx && nx.unit === u;
-    h += `<li><button class="wrow${isNext ? ' next' : ''}" data-act="unit" data-id="${u.id}"><span class="ico" aria-hidden="true">${u.icon}</span>
-      <span class="main"><span class="t">${u.n}. ${esc(u.title)}</span><span class="m">${esc(u.en)}</span>
-      <span class="bar thin"><i style="width:${Math.round(st.d / st.n * 100)}%"></i></span></span>
-      <span class="side">${st.d}/${st.n}${S.boss[u.id] >= 80 ? '<br>🏅' : ''}</span></button></li>`;
+  [1, 2].forEach(tier => {
+    const us = UNITS.filter(u => u.track === tr && u.tier === tier);
+    if (!us.length) return;
+    h += `<div class="tierhead"><span class="num">${tier}</span><b>${esc(TIERS[tier].name())}</b><span class="rule"></span></div>
+      <p class="muted tierdesc">${esc(TIERS[tier].desc())}</p><ul class="list">` + us.map(u => worldCard(u, nx && nx.unit === u)).join('') + `</ul>`;
   });
-  return h + '</ul>';
+  return h;
 }
 
 function vUnit() {
-  const u = UNITS.find(x => x.id === view.id);
-  const st = unitStats(u);
-  let h = topBar(`${u.icon} ${u.title}`, true);
-  h += `<div class="card"><b>${esc(u.en)}</b><p class="muted" style="margin:4px 0 0">${esc(u.why)}</p>
-    <div class="bar thin"><i style="width:${Math.round(st.d / st.n * 100)}%"></i></div><div class="tiny">레슨 ${st.d}/${st.n} · 별 ${st.stars}/${st.n * 3}</div></div><ul class="list">`;
-  u.lessons.forEach(l => {
+  const u = UBY[view.id]; if (!u) return vLearn();
+  const st = unitStats(u), sp = isSkipped(u);
+  let h = topBar(u.title, true);
+  h += `<section class="unithero pop" style="--c:${u.color}"><span class="uicon" aria-hidden="true">${u.icon}</span><h2>${esc(u.title)}</h2>
+    <div class="hsub">${esc(u.why)}</div><div class="xpbar"><i style="width:${st.pct}%"></i></div>
+    <div class="hsub" style="margin-top:6px">${esc(t('lessonsN', { d: st.d, n: st.n }))} · ${esc(t('starsN', { s: st.stars, n: st.n * 3 }))}${sp ? ' · ' + esc(t('skipped')) : ''}</div></section>`;
+  const pos = ['', 'r', '', 'l'];
+  const first = u.lessons.find(l => unlocked(l) && !isDone(l));
+  h += `<div class="path">`;
+  u.lessons.forEach((l, i) => {
     const un = unlocked(l), d = S.done[l.id] || 0;
-    const isNext = un && !d;
-    h += `<li><button class="wrow${un ? '' : ' locked'}${isNext ? ' next' : ''}${d ? ' done' : ''}" data-act="lesson" data-id="${l.id}" ${un ? '' : 'aria-disabled="true"'}>
-      <span class="ico" aria-hidden="true">${un ? (d ? '✅' : '▶️') : '🔒'}</span><span class="main"><span class="t">${u.n}-${l.n}. ${esc(l.title)}</span><span class="m">${esc(l.en)}${S.missions[l.id] ? ' · 미션 ✓' : ''}</span></span>
-      <span class="side">${d ? stars(d) : ''}</span></button></li>`;
+    const cls = ['pnode', pos[i % 4], un ? '' : 'locked', d ? 'done' : '', l === first ? 'pulse' : ''].filter(Boolean).join(' ');
+    if (i) h += `<span class="connector${d ? ' on' : ''}" aria-hidden="true"></span>`;
+    h += `<button class="${cls}" style="--c:${u.color}" data-act="lesson" data-id="${l.id}" ${un ? '' : 'aria-disabled="true"'}>
+      ${l === first ? `<span class="start">${esc(t('start'))}</span>` : ''}<span class="disc" aria-hidden="true">${un ? (d ? '✔' : l.n) : '🔒'}</span>
+      <span class="st">${d ? '★'.repeat(d) : ''}</span><span class="lbl"><b>${esc(l.title)}</b>${esc(l.alt || '')}${S.missions[l.id] ? ' · 🛠️' : ''}</span></button>`;
   });
   const b = S.boss[u.id];
-  h += `<li><button class="wrow${st.all ? '' : ' locked'}" data-act="boss" data-id="${u.id}"><span class="ico" aria-hidden="true">${st.all ? '👾' : '🔒'}</span>
-    <span class="main"><span class="t">보스전</span><span class="m">${st.all ? '월드 전체에서 10문제 · 80% 이상이면 배지' : '모든 레슨을 끝내면 열려요'}</span></span>
-    <span class="side">${b != null ? (b >= 80 ? '🏅 ' : '') + b + '%' : ''}</span></button></li></ul>`;
+  h += `<span class="connector${st.all ? ' on' : ''}" aria-hidden="true"></span>
+    <button class="pnode boss${st.all ? '' : ' locked'}" style="--c:#e03131" data-act="boss" data-id="${u.id}"><span class="disc" aria-hidden="true">👾</span>
+    <span class="st">${b != null ? (b >= 80 ? '🏅 ' : '') + b + '%' : ''}</span><span class="lbl"><b>${esc(t('boss'))}</b>${esc(st.all ? t('bossSub') : t('bossLocked'))}</span></button></div>`;
+  h += sp ? `<button class="ghost" data-act="unskip" data-id="${u.id}">${esc(t('unskip'))}</button>`
+    : (!st.all ? `<button class="link" style="display:block;margin:14px auto" data-act="skipWorld" data-id="${u.id}">${esc(t('skipWorld'))}</button>` : '');
   return h;
 }
 
 /* ----- 나 ----- */
+function skillMap() {
+  return `<div class="legend"><span class="tag known">${esc(t('known'))}</span><span class="tag shaky">${esc(t('shaky'))}</span><span class="tag new">${esc(t('unknown'))}</span><span class="tag">${esc(t('notChecked'))}</span></div>
+    <div class="skmap">` + UNITS.filter(u => u.track === 'eng').map(u => `<button class="sk ${S.skill[u.id] || ''}" data-act="unit" data-id="${u.id}"><span class="i" aria-hidden="true">${u.icon}</span>${esc(u.title)}</button>`).join('') + `</div>`;
+}
 function vMe() {
-  const li = lvInfo();
   const boxes = [0, 0, 0, 0, 0, 0, 0, 0];
-  Object.values(S.cards).forEach(c => { if (c.b) boxes[c.b]++; });
+  Object.keys(S.cards).forEach(id => { const c = S.cards[id]; if (QBY[id] && c.b) boxes[c.b]++; });
   const deck = boxes.reduce((a, b) => a + b, 0);
-  let h = topBar('나의 기록');
-  h += `<section class="hero"><h2>${esc(li.title)}</h2><div class="muted">Lv.${li.L} · ${S.xp.toLocaleString()} XP · 최고 연속 ${S.best || 0}일</div>
-    <div class="stats"><div class="stat"><b>${LESSONS.filter(isDone).length}</b><span>완료 레슨</span></div>
-    <div class="stat"><b>${Object.keys(S.missions).length}</b><span>완료 미션</span></div>
-    <div class="stat"><b>${Object.values(S.boss).filter(x => x >= 80).length}</b><span>보스 배지</span></div></div></section>`;
-  h += `<h2 class="secttl">하루 목표</h2><div class="seg" role="group" aria-label="하루 목표">` +
-    [[20, '가볍게'], [40, '보통'], [60, '열심히']].map(([g, n]) => `<button aria-pressed="${S.goal === g}" data-act="goal" data-id="${g}">${n}<br><small>${g} XP</small></button>`).join('') + `</div>`;
-  h += `<h2 class="secttl">복습 상자</h2><div class="card"><div class="muted">문제를 맞힐 때마다 다음 상자로 이동해요. 상자가 높을수록 오래 기억하는 문제예요.</div>
-    <div class="row" style="margin-top:8px">${[1, 2, 3, 4, 5, 6, 7].map(b => `<span class="tag">${b}상자 ${boxes[b]}</span>`).join('')}</div>
-    <div class="tiny">전체 ${deck}문제 · 오늘 복습 ${dueList().length}문제</div></div>`;
-  h += `<h2 class="secttl">🤖 AI 튜터에게 내 실력 알려주기</h2><div class="card"><p class="muted" style="margin-top:0">내가 어디까지 배웠고 무엇을 자주 틀리는지 정리한 <b>학습 프로필</b>이에요.
-    Claude, Gemini, 홈랩 AI에게 붙여넣으면 내 수준에 맞춰 설명하고 다음 공부를 추천해줘요.</p>
-    <button class="primary" data-act="profile">학습 프로필 만들기</button></div>`;
-  h += `<h2 class="secttl">진도 옮기기</h2><div class="card"><p class="muted" style="margin-top:0">진도는 이 기기에 저장돼요. 다른 폰으로 옮길 땐 내보낸 글을 그쪽에서 가져오기 하세요.</p>
-    <div class="row"><button class="ghost" style="flex:1" data-act="export">내보내기</button><button class="ghost" style="flex:1" data-act="import">가져오기</button></div></div>`;
-  h += `<h2 class="secttl">다른 앱</h2><div class="card">` + Object.values(SIBLINGS).map(x => `<a class="link" href="${x.url}" target="_blank" rel="noopener">${x.icon} ${esc(x.sub)} 새 창으로 열기 ↗</a>`).join('<br>') + `</div>`;
-  h += `<div class="foot muted">📚 <a class="link" href="https://github.com/herrhanch33/learnprogramming/blob/main/CURRICULUM.md" target="_blank" rel="noopener">학습 플랜 보기</a> ·
-    <button class="link danger" data-act="reset">진도 초기화</button></div>`;
+  let h = topBar(t('meTitle'));
+  h += heroBlock(`<div class="stats"><div class="stat"><b>${LESSONS.filter(isDone).length}</b><span>${esc(t('statLessons'))}</span></div>
+    <div class="stat"><b>${Object.keys(S.missions).length}</b><span>${esc(t('missionsDone'))}</span></div>
+    <div class="stat"><b>${Object.values(S.boss).filter(x => x >= 80).length}</b><span>${esc(t('badges'))}</span></div></div>
+    <div class="hsub" style="margin-top:10px">${esc(t('bestStreak', { n: S.best || 0 }))}</div>`);
+
+  h += `<h2 class="secttl">🧭 ${esc(t('checkMapT'))}</h2><div class="card">${skillMap()}
+    <button class="ghost" data-act="checkIntro">${esc(S.skillAt ? t('checkAgain') : t('checkCta'))}</button></div>`;
+
+  h += `<h2 class="secttl">${esc(t('saveT'))}</h2><div class="card"><p class="muted" style="margin-top:0">${md(t('saveD'))}</p>
+    <button class="btn3d" data-act="saveFile">💾 ${esc(t('saveFile'))}</button>
+    <button class="ghost" data-act="loadFile">📂 ${esc(t('loadFile'))}</button><input type="file" id="filein" accept="application/json,.json,.txt" hidden>
+    <div class="row" style="justify-content:center"><button class="link" data-act="export">${esc(t('copyCode'))}</button><button class="link" data-act="import">${esc(t('pasteCode'))}</button></div>
+    <div class="tiny" style="text-align:center">${esc(S.backupAt ? t('lastBackup', { d: fmtDate(S.backupAt) }) : t('neverBackup'))}</div></div>`;
+
+  h += `<h2 class="secttl">${esc(t('syncT'))}</h2><div class="card">`;
+  if (S.acct) {
+    h += `<p style="margin-top:0"><span class="tag known">● ${esc(t('syncAs', { n: S.acct.name }))}</span></p>
+      <div class="tiny">${S.syncAt ? esc(t('syncLast', { d: fmtDate(S.syncAt) })) : ''}${sync.err ? ' · ' + esc(sync.err) : ''}</div>
+      <div class="row"><button class="ghost" style="flex:1" data-act="syncNow">${esc(t('syncNow'))}</button><button class="ghost" style="flex:1" data-act="syncOut">${esc(t('syncOut'))}</button></div>`;
+  } else {
+    h += `<p class="muted" style="margin-top:0">${esc(t('syncD'))}</p><button class="ghost" data-act="acct">${esc(t('syncLogin'))}</button>`;
+  }
+  h += `</div>`;
+
+  h += `<h2 class="secttl">🌐 ${esc(t('language'))}</h2><div class="seg" role="group" aria-label="Language">
+    <button aria-pressed="${LANG === 'ko'}" data-act="setLang" data-id="ko">한국어</button><button aria-pressed="${LANG === 'en'}" data-act="setLang" data-id="en">English</button></div>`;
+  h += `<h2 class="secttl">🎯 ${esc(t('goal'))}</h2><div class="seg" role="group" aria-label="${esc(t('goal'))}">` +
+    [[20, 'goalEasy'], [40, 'goalMid'], [60, 'goalHard']].map(([g, k]) => `<button aria-pressed="${S.goal === g}" data-act="goal" data-id="${g}">${esc(t(k))}<br><small>${g} XP</small></button>`).join('') + `</div>`;
+  h += `<h2 class="secttl">📦 ${esc(t('boxes'))}</h2><div class="card"><div class="muted">${esc(t('boxesD'))}</div>
+    <div class="row" style="margin-top:8px">${[1, 2, 3, 4, 5, 6, 7].map(b => `<span class="tag">${esc(t('boxN', { b, n: boxes[b] }))}</span>`).join('')}</div>
+    <div class="tiny">${esc(t('boxTotal', { n: deck, d: dueList().length }))}</div></div>`;
+  h += `<h2 class="secttl">${esc(t('aiT'))}</h2><div class="card"><p class="muted" style="margin-top:0">${md(t('aiD'))}</p>
+    <button class="btn3d" data-act="profile">${esc(t('aiBtn'))}</button></div>`;
+  h += `<h2 class="secttl">${esc(t('otherApps'))}</h2><div class="card">` + Object.keys(SIBLINGS).map(id => `<a class="link" href="${SIBLINGS[id].url}" target="_blank" rel="noopener">${SIBLINGS[id].icon} ${esc(t('openNew', { a: sibName(id) }))}</a>`).join('<br>') + `</div>`;
+  h += `<div class="foot muted">📚 <a class="link" href="https://github.com/herrhanch33/learnprogramming/blob/main/CURRICULUM.md" target="_blank" rel="noopener">${esc(t('planLink'))}</a> ·
+    <button class="link danger" data-act="reset">${esc(t('reset'))}</button></div>`;
   return h;
 }
 
 /* ---------- 퀴즈 세션 ---------- */
+function newSession(kind, items, extra) {
+  return Object.assign({ kind, phase: 'quiz', items: items.map(q => ({ q, retry: false })), i: 0, miss: 0, combo: 0, xp: 0, missed: {}, right: 0 }, extra || {});
+}
 function startLesson(id, from) {
   const l = LBY[id]; if (!l) return;
-  Q = { kind: 'lesson', lesson: l, phase: 'learn', card: 0, items: l.quiz.map(q => ({ q, retry: false })), i: 0, miss: 0, combo: 0, xp: 0, missed: {} };
+  Q = newSession('lesson', l.quiz, { lesson: l, phase: 'learn', card: 0 });
   go({ name: 'lesson', id, unitId: l.unit.id, from });
 }
 function startReview(then) {
   const ids = dueList().slice(0, 10);
   if (!ids.length) { if (then) startLesson(then.id, 'home'); return; }
-  Q = { kind: 'review', phase: 'quiz', items: shuffle(ids).map(id => ({ q: QBY[id].q, retry: false })), i: 0, miss: 0, combo: 0, xp: 0, missed: {}, then };
+  Q = newSession('review', shuffle(ids).map(id => QBY[id].q), { then });
   go({ name: 'review' });
 }
 function startBoss(uid) {
-  const u = UNITS.find(x => x.id === uid);
-  if (!unitStats(u).all) { toast('🔒 모든 레슨을 끝내면 열려요'); return; }
-  const all = u.lessons.flatMap(l => l.quiz);
-  Q = { kind: 'boss', unit: u, phase: 'quiz', items: shuffle(all).slice(0, 10).map(q => ({ q, retry: false })), i: 0, miss: 0, combo: 0, xp: 0, missed: {}, right: 0 };
+  const u = UBY[uid];
+  if (!unitStats(u).all) { toast(t('lockedBoss')); return; }
+  Q = newSession('boss', shuffle(u.lessons.flatMap(l => l.quiz)).slice(0, 10), { unit: u });
   go({ name: 'boss', unitId: uid });
+}
+// 실력 진단: 월드마다 뒤쪽 레슨에서 2문제 (O/X 는 찍기 쉬워서 빼요)
+function startCheck() {
+  const items = [];
+  UNITS.filter(u => u.track === 'eng').forEach(u => {
+    const ls = shuffle(u.lessons.slice(Math.floor(u.lessons.length / 3))).slice(0, 2);
+    ls.forEach(l => { const qs = l.quiz.filter(q => q.t !== 'tf'); if (qs.length) items.push(qs[Math.floor(Math.random() * qs.length)]); });
+  });
+  Q = newSession('check', items, { res: {} });
+  go({ name: 'check' });
 }
 function startDaily() {
   const nx = nextLesson();
   if (dueList().length) startReview(nx); else if (nx) startLesson(nx.id, 'home');
 }
-
 function prepQ(it) {
-  // 보기 섞기 등, 문제를 낼 때마다 새로
   const q = it.q;
   it.ans = null; it.picked = [];
   if (q.t === 'mc' || q.t === 'fill') it.perm = shuffle(q.o.map((_, i) => i));
   if (q.t === 'order') { let p; do { p = shuffle(q.lines.map((_, i) => i)); } while (q.lines.length > 1 && p.every((v, i) => q.lines[v] === q.lines[i])); it.perm = p; }
 }
-function cur() { return Q.items[Q.i]; }
+const cur = () => Q.items[Q.i];
 
 function vSession() {
-  if (!Q) { return vHome(); }
+  if (!Q) return vHome();
   if (Q.phase === 'learn') return vLearnCard();
   if (Q.phase === 'done') return vResult();
   const it = cur(); if (!it.prepped) { prepQ(it); it.prepped = true; }
   const q = it.q, meta = QBY[q.id];
   const total = Q.items.length, pct = Math.round(Q.i / total * 100);
-  const title = Q.kind === 'lesson' ? `${Q.lesson.unit.n}-${Q.lesson.n}. ${Q.lesson.title}` : Q.kind === 'boss' ? `👾 보스전 · ${Q.unit.title}` : '🔁 복습';
+  const title = Q.kind === 'lesson' ? `${Q.lesson.unit.icon} ${Q.lesson.title}` : Q.kind === 'boss' ? t('bossT', { u: Q.unit.title }) : Q.kind === 'check' ? t('checkT') : t('review');
   let h = topBar(title, true);
-  h += `<div class="prog" aria-label="진행 ${pct}%"><i style="width:${pct}%"></i></div>`;
-  h += `<div class="qhead"><span class="pill">${Q.i + 1} / ${total}</span>${Q.combo >= 2 ? `<span class="pill">🔥 콤보 ${Q.combo}</span>` : ''}${it.retry ? '<span class="pill">다시 도전</span>' : ''}
-    ${Q.kind !== 'lesson' ? `<span class="tiny">${meta.unit.icon} ${esc(meta.lesson.title)}</span>` : ''}</div>`;
-  h += `<div class="lcard pop">`;
-  const TYPE = { mc: '고르기', fill: '빈칸 채우기', tf: 'O / X', order: '순서 맞추기', bug: '버그 찾기', type: '직접 입력' };
-  h += `<div class="qtype">${TYPE[q.t] || ''}${q.code && (q.t === 'mc') ? ' · 코드 읽기' : ''}</div><div class="qtext">${md(q.q)}</div>${codeBlock(q.code)}`;
+  h += `<div class="prog" aria-label="${pct}%"><i style="width:${pct}%"></i></div>`;
+  h += `<div class="qhead"><span class="pill">${Q.i + 1} / ${total}</span>${Q.combo >= 2 && Q.kind !== 'check' ? `<span class="pill combo">${esc(t('combo', { n: Q.combo }))}</span>` : ''}${it.retry ? `<span class="pill">${esc(t('retry'))}</span>` : ''}
+    ${Q.kind !== 'lesson' ? `<span class="tiny">${meta.unit.icon} ${esc(Q.kind === 'check' ? meta.unit.title : meta.lesson.title)}</span>` : ''}</div>`;
   const A = it.ans != null; // 답했나
+  h += `<div class="lcard pop${A && !it.ok ? ' shake' : ''}" style="border-top:6px solid ${meta.unit.color}">`;
+  const TYPE = { mc: 'qMc', fill: 'qFill', tf: 'qTf', order: 'qOrder', bug: 'qBug', type: 'qType' };
+  h += `<div class="qtype">${esc(t(TYPE[q.t]))}${q.code && q.t === 'mc' ? ' · ' + esc(t('qCode')) : ''}</div><div class="qtext">${md(q.q)}</div>${codeBlock(q.code)}`;
   if (q.t === 'mc' || q.t === 'fill') {
-    h += `<div class="opts">` + it.perm.map(oi => {
+    h += `<div class="opts">` + it.perm.map((oi, k) => {
       let cls = '';
       if (A) { if (oi === q.a) cls = ' good'; else if (oi === it.ans) cls = ' wrong'; }
-      return `<button class="opt${cls}" data-act="pick" data-id="${oi}" ${A ? 'disabled' : ''}>${md(q.o[oi])}</button>`;
+      return `<button class="opt${cls}" data-act="pick" data-id="${oi}" ${A ? 'disabled' : ''}><span class="k">${'ABCDEFG'[k]}</span><span>${md(q.o[oi])}</span></button>`;
     }).join('') + `</div>`;
   } else if (q.t === 'tf') {
-    const c = v => A ? (v === q.a ? ' good' : (v === it.ans ? ' wrong' : '')) : '';
-    h += `<div class="ansrow"><button class="${c(true)}" data-act="pick" data-id="1" ${A ? 'disabled' : ''} aria-label="맞다">O</button>
-      <button class="${c(false)}" data-act="pick" data-id="0" ${A ? 'disabled' : ''} aria-label="틀리다">X</button></div>`;
+    const c = v => A ? (v === q.a ? 'good' : (v === it.ans ? 'wrong' : '')) : '';
+    h += `<div class="ansrow"><button class="${c(true)}" data-act="pick" data-id="1" ${A ? 'disabled' : ''} aria-label="O">O</button>
+      <button class="${c(false)}" data-act="pick" data-id="0" ${A ? 'disabled' : ''} aria-label="X">X</button></div>`;
   } else if (q.t === 'bug') {
     h += `<div class="lines">` + q.lines.map((ln, i) => {
       let cls = ''; if (A) { if (i === q.a) cls = ' good'; else if (i === it.ans) cls = ' wrong'; }
@@ -400,78 +485,95 @@ function vSession() {
   } else if (q.t === 'order') {
     const isCode = q.lines.some(s => /[=()\[\]:;{}]|^\s/.test(s));
     const lc = isCode ? 'ln' : 'ln txt';
-    h += `<div class="slot" aria-label="내가 쌓은 순서">` + it.picked.map((pi, k) => {
+    h += `<div class="slot" data-empty="${esc(t('orderEmpty'))}">` + it.picked.map((pi, k) => {
       let cls = ''; if (A) cls = q.lines[pi] === q.lines[k] ? ' good' : ' wrong';
       return `<button class="${lc}${cls}" data-act="unpick" data-id="${k}" ${A ? 'disabled' : ''}><span class="no">${k + 1}</span><span>${esc(q.lines[pi])}</span></button>`;
     }).join('') + `</div>`;
     if (!A) {
       h += `<div class="lines">` + it.perm.filter(pi => !it.picked.includes(pi)).map(pi => `<button class="${lc}" data-act="place" data-id="${pi}"><span>${esc(q.lines[pi])}</span></button>`).join('') + `</div>`;
-      h += `<button class="primary" data-act="checkOrder" ${it.picked.length === q.lines.length ? '' : 'disabled'}>확인</button>`;
+      h += `<button class="btn3d" data-act="checkOrder" ${it.picked.length === q.lines.length ? '' : 'disabled'}>${esc(t('check'))}</button>`;
     } else if (!it.ok) {
-      h += `<div class="tiny">정답 순서</div>` + codeBlock(q.lines.join('\n'));
+      h += `<div class="tiny">${esc(t('correctOrder'))}</div>` + codeBlock(q.lines.join('\n'));
     }
   } else if (q.t === 'type') {
     h += `<form data-act="typeForm"><input id="typein" class="typein" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"
-      aria-label="답 입력" value="${esc(it.typed || '')}" ${A ? 'disabled' : ''}>${A ? '' : '<button class="primary" type="submit">확인</button>'}</form>`;
+      aria-label="${esc(t('typeHere'))}" placeholder="${esc(t('typeHere'))}" value="${esc(it.typed || '')}" ${A ? 'disabled' : ''}>${A ? '' : `<button class="btn3d" type="submit">${esc(t('check'))}</button>`}</form>`;
   }
+  if (!A && Q.kind === 'check') h += `<button class="idk" data-act="idk">🤷 ${esc(t('idk'))}</button>`;
   if (A) {
     const right = it.ok;
     let ansTxt = '';
     if (!right) {
-      if (q.t === 'mc' || q.t === 'fill') ansTxt = '정답: ' + md(q.o[q.a]);
-      else if (q.t === 'tf') ansTxt = '정답: ' + (q.a ? 'O' : 'X');
-      else if (q.t === 'bug') ansTxt = '정답: ' + (q.a + 1) + '번 줄';
-      else if (q.t === 'type') ansTxt = '정답: <code>' + esc(q.a[0]) + '</code>';
+      if (q.t === 'mc' || q.t === 'fill') ansTxt = t('answerIs', { a: md(q.o[q.a]) });
+      else if (q.t === 'tf') ansTxt = t('answerIs', { a: q.a ? 'O' : 'X' });
+      else if (q.t === 'bug') ansTxt = t('answerIs', { a: esc(t('lineN', { n: q.a + 1 })) });
+      else if (q.t === 'type') ansTxt = t('answerIs', { a: '<code>' + esc(q.a[0]) + '</code>' });
     }
-    h += `<div class="fb ${right ? 'ok' : 'bad'}"><b class="h">${right ? (it.gain ? `정답! +${it.gain} XP` : '정답!') : '아쉬워요'}</b>${ansTxt ? ansTxt + '<br>' : ''}${md(q.ex || '')}
-      ${!right && Q.kind !== 'boss' ? '<div class="tiny">이 문제는 끝에서 한 번 더 나와요.</div>' : ''}
-      <div><button class="askbtn" data-act="ask">🤖 AI에게 물어보기</button></div></div>`;
-    h += `<button class="primary" data-act="next">${Q.i + 1 < Q.items.length ? '다음' : '결과 보기'}</button>`;
+    h += `<div class="fb ${right ? 'ok' : 'bad'}"><b class="h">${esc(right ? (it.gain ? t('rightXp', { n: it.gain }) : t('right')) : t('wrong'))}</b>${ansTxt ? ansTxt + '<br>' : ''}${md(q.ex || '')}
+      ${!right && (Q.kind === 'lesson' || Q.kind === 'review') ? `<div class="tiny">${esc(t('again'))}</div>` : ''}
+      <div><button class="askbtn" data-act="ask">${esc(t('askAi'))}</button></div></div>`;
+    h += `<button class="btn3d ${right ? 'ok' : 'bad'}" data-act="next">${esc(Q.i + 1 < Q.items.length ? t('next') : t('results'))}</button>`;
   }
-  h += `</div>`;
-  return h;
+  return h + `</div>`;
 }
 
 function vLearnCard() {
-  const l = Q.lesson, c = l.learn[Q.card], n = l.learn.length;
-  let h = topBar(`${l.unit.n}-${l.n}. ${l.title}`, true);
+  const l = Q.lesson, u = l.unit, c = l.learn[Q.card], n = l.learn.length;
+  let h = topBar(`${u.icon} ${l.title}`, true);
   h += `<div class="prog"><i style="width:${Math.round(Q.card / (n + 1) * 100)}%"></i></div>`;
-  h += `<div class="qhead"><span class="pill">개념 ${Q.card + 1} / ${n}</span><span class="tiny">${esc(l.en)}</span></div>`;
-  h += `<article class="lcard pop"><h2>${md(c.h)}</h2>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code)}
+  h += `<article class="lcard pop" style="border-top:6px solid ${u.color}"><span class="badge" style="color:${u.color};background:color-mix(in srgb,${u.color} 12%,transparent)">${esc(t('concept', { i: Q.card + 1, n }))}${l.alt ? ' · ' + esc(l.alt) : ''}</span>
+    <h2>${md(c.h)}</h2>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code)}
     ${c.tip ? `<div class="tipbox">💡 ${md(c.tip)}</div>` : ''}
-    <button class="askbtn" data-act="askCard">🤖 더 쉽게 설명해줘</button></article>`;
-  h += `<div class="navrow"><button class="ghost" data-act="cardPrev" ${Q.card ? '' : 'disabled'}>이전</button>
-    <button class="primary" style="margin-top:8px" data-act="cardNext">${Q.card + 1 < n ? '다음' : '퀴즈 시작 ✏️'}</button></div>`;
+    <button class="askbtn" data-act="askCard">${esc(t('easier'))}</button></article>`;
+  h += `<div class="navrow"><button class="ghost" style="margin:0" data-act="cardPrev" ${Q.card ? '' : 'disabled'}>${esc(t('prev'))}</button>
+    <button class="btn3d" style="margin:0" data-act="cardNext">${esc(Q.card + 1 < n ? t('next') : t('startQuiz'))}</button></div>`;
   return h;
 }
 
+function vCheckIntro() {
+  let h = topBar(t('checkT'), true);
+  h += `<section class="hero pop"><div class="herotop">${mascot(lvl())}<div><h2>${esc(t('checkT'))}</h2><div class="hsub">${esc(t('checkCtaSub'))}</div></div></div>
+    <p style="margin:14px 0 0">${md(t('checkIntro'))}</p></section>`;
+  if (S.skillAt) h += `<div class="card"><b>${esc(t('checkMapT'))}</b> <span class="tiny">${esc(t('checkAgainSub', { d: fmtDate(S.skillAt) }))}</span>${skillMap()}</div>`;
+  return h + `<button class="btn3d gold" data-act="checkStart">🧭 ${esc(t('checkStart'))}</button>`;
+}
+
 function vResult() {
-  let h = topBar(Q.kind === 'review' ? '복습 완료' : Q.kind === 'boss' ? '보스전 결과' : '레슨 완료', true);
+  const K = { lesson: 'doneLesson', review: 'doneReview', boss: 'doneBoss', check: 'doneCheck' };
+  let h = topBar(t(K[Q.kind]), true);
   h += `<div class="lcard result pop">`;
+  const rstats = `<div class="rstats"><div><b>+${Q.xp}</b><span>${esc(t('gainedXp'))}</span></div><div><b>${Q.miss}</b><span>${esc(t('mistakes'))}</span></div></div>`;
+  const home = `<button class="ghost" data-act="home">${esc(t('toHome'))}</button>`;
   if (Q.kind === 'lesson') {
     const l = Q.lesson, st = Q.stars;
-    h += `<div class="emo">${st === 3 ? '🏆' : st === 2 ? '🎉' : '👍'}</div><h2>${esc(l.title)} 완료!</h2>${stars(st)}
-      <p class="muted">+${Q.xp} XP · 실수 ${Q.miss}번</p>`;
+    h += `<div class="emo">${st === 3 ? '🏆' : st === 2 ? '🎉' : '👍'}</div><h2>${esc(t('lessonDone', { t: l.title }))}</h2>${stars(st)}${rstats}`;
     if (l.mission) {
       const md0 = !!S.missions[l.id];
-      h += `<div class="mission"><b>🛠️ 오늘의 미션</b><p style="margin:6px 0">${md(l.mission)}</p>
-        <button class="${md0 ? 'ghost' : 'primary'}" data-act="mission" data-id="${l.id}" ${md0 ? 'disabled' : ''}>${md0 ? '미션 완료 ✓' : '해봤어요! (+5 XP)'}</button></div>`;
+      h += `<div class="mission"><b>${esc(t('mission'))}</b><p style="margin:6px 0">${md(l.mission)}</p>
+        <button class="${md0 ? 'ghost' : 'btn3d gold'}" data-act="mission" data-id="${l.id}" ${md0 ? 'disabled' : ''}>${esc(md0 ? t('missionDone') : t('missionDo'))}</button></div>`;
     }
     const nx = nextLesson();
-    if (nx && nx.unit === l.unit) h += `<button class="primary" data-act="lesson" data-id="${nx.id}">다음 레슨: ${esc(nx.title)}</button>`;
-    else if (unitStats(l.unit).all && S.boss[l.unit.id] == null) h += `<button class="primary" data-act="boss" data-id="${l.unit.id}">👾 보스전 도전!</button>`;
-    else if (nx) h += `<button class="primary" data-act="lesson" data-id="${nx.id}">다음: ${esc(nx.unit.title)} · ${esc(nx.title)}</button>`;
-    h += `<button class="ghost" data-act="home">오늘 화면으로</button>`;
+    if (nx && nx.unit === l.unit) h += `<button class="btn3d" data-act="lesson" data-id="${nx.id}">${esc(t('nextLesson', { t: nx.title }))}</button>`;
+    else if (unitStats(l.unit).all && S.boss[l.unit.id] == null) h += `<button class="btn3d bad" data-act="boss" data-id="${l.unit.id}">${esc(t('bossGo'))}</button>`;
+    else if (nx) h += `<button class="btn3d" data-act="lesson" data-id="${nx.id}">${esc(t('nextIn', { u: nx.unit.title, t: nx.title }))}</button>`;
+    h += home;
   } else if (Q.kind === 'review') {
     const tot = Q.items.filter(x => !x.retry).length;
-    h += `<div class="emo">🔁</div><h2>복습 끝!</h2><p class="muted">${tot}문제 중 ${tot - Object.keys(Q.missed).length}문제 한 번에 정답 · +${Q.xp} XP</p>`;
-    if (Q.then) h += `<button class="primary" data-act="lesson" data-id="${Q.then.id}">이어서 새 레슨: ${esc(Q.then.title)}</button>`;
-    h += `<button class="ghost" data-act="home">오늘 화면으로</button>`;
-  } else {
+    h += `<div class="emo">🔁</div><h2>${esc(t('reviewDone'))}</h2><p class="muted">${esc(t('reviewStat', { n: tot, r: tot - Object.keys(Q.missed).length }))}</p>${rstats}`;
+    if (Q.then) h += `<button class="btn3d" data-act="lesson" data-id="${Q.then.id}">${esc(t('continueNew', { t: Q.then.title }))}</button>`;
+    h += home;
+  } else if (Q.kind === 'boss') {
     const pct = Q.pct, pass = pct >= 80;
-    h += `<div class="emo">${pass ? '🏅' : '👾'}</div><h2>${pass ? '보스 격파!' : '아깝다!'}</h2><p class="muted">${Q.right}/${Q.items.length} 정답 (${pct}%) · +${Q.xp} XP</p>
-      <p class="muted">${pass ? `「${esc(Q.unit.title)}」 배지를 얻었어요.` : '80% 이상이면 배지! 틀린 문제는 복습 상자에 넣어뒀어요.'}</p>
-      <button class="primary" data-act="boss" data-id="${Q.unit.id}">다시 도전</button><button class="ghost" data-act="home">오늘 화면으로</button>`;
+    h += `<div class="emo">${pass ? '🏅' : '👾'}</div><h2>${esc(pass ? t('bossWin') : t('bossLose'))}</h2><p class="muted">${esc(t('bossStat', { r: Q.right, n: Q.items.length, p: pct }))}</p>${rstats}
+      <p class="muted">${esc(pass ? t('bossBadge', { u: Q.unit.title }) : t('bossTry'))}</p>
+      <button class="btn3d bad" data-act="boss" data-id="${Q.unit.id}">${esc(t('retry'))}</button>${home}`;
+  } else {
+    const known = UNITS.filter(u => S.skill[u.id] === 'known' && !isSkipped(u) && !unitStats(u).all);
+    const rec = UNITS.find(u => u.track === 'eng' && S.skill[u.id] !== 'known' && !isSkipped(u) && !unitStats(u).all);
+    h += `<div class="emo">🧭</div><h2>${esc(t('checkMapT'))}</h2><div style="text-align:left">${skillMap()}</div>`;
+    if (known.length) h += `<button class="btn3d gold" data-act="skipKnown">${esc(t('checkSkip', { n: known.length }))}</button>`;
+    if (rec) h += `<button class="btn3d" data-act="unit" data-id="${rec.id}">${esc(t('checkRec', { u: rec.title }))}</button>`;
+    h += home;
   }
   return h + `</div>`;
 }
@@ -482,13 +584,19 @@ function answer(val) {
   const it = cur(), q = it.q;
   if (it.ans != null) return;
   let ok;
-  if (q.t === 'mc' || q.t === 'fill' || q.t === 'bug') { it.ans = +val; ok = it.ans === q.a; }
+  if (val === 'idk') { it.ans = 'idk'; ok = false; }
+  else if (q.t === 'mc' || q.t === 'fill' || q.t === 'bug') { it.ans = +val; ok = it.ans === q.a; }
   else if (q.t === 'tf') { it.ans = val === '1'; ok = it.ans === q.a; }
   else if (q.t === 'order') { it.ans = 1; ok = it.picked.every((pi, k) => q.lines[pi] === q.lines[k]); }
   else if (q.t === 'type') { it.typed = val; it.ans = val; ok = q.a.some(a => norm(a) === norm(val)); }
-  it.ok = ok;
-  it.gain = 0;
+  it.ok = ok; it.gain = 0;
   const first = !it.retry;
+  if (Q.kind === 'check') {
+    // 진단은 점수만 세요 (XP·복습 상자 없음)
+    const uid = QBY[q.id].unit.id, r = Q.res[uid] || (Q.res[uid] = { r: 0, n: 0 });
+    r.n++; if (ok) { r.r++; Q.right++; } else Q.miss++;
+    render(); return;
+  }
   if (ok) {
     Q.combo++;
     if (first) { it.gain = 2; if (Q.combo % 3 === 0) it.gain += 3; }
@@ -520,12 +628,18 @@ function finish() {
     if (firstTime) S.rot = (S.rot || 0) + 1;
     const bonus = firstTime ? 10 + (Q.stars === 3 ? 5 : 0) : 3;
     Q.xp += bonus; gain(bonus, 'lesson');
+    confetti(Q.stars === 3 ? 70 : 35);
   } else if (Q.kind === 'boss') {
     Q.pct = Math.round(Q.right / Q.items.length * 100);
     const prev = S.boss[Q.unit.id];
     S.boss[Q.unit.id] = Math.max(prev || 0, Q.pct);
     const bonus = Q.pct >= 80 ? (prev >= 80 ? 10 : 30) : 5;
     Q.xp += bonus; gain(bonus, 'boss');
+    if (Q.pct >= 80) confetti(90);
+  } else if (Q.kind === 'check') {
+    Object.keys(Q.res).forEach(uid => { const r = Q.res[uid]; S.skill[uid] = r.r === r.n ? 'known' : r.r > 0 ? 'shaky' : 'new'; });
+    S.skillAt = Date.now();
+    Q.xp = 10; gain(10, 'check');
   } else {
     save();
   }
@@ -533,93 +647,256 @@ function finish() {
 }
 
 /* ---------- AI에게 물어보기 ---------- */
+// 배경: 이력서 세션의 최신 포트폴리오(2026-12)에서. 연락처 같은 개인정보는 넣지 않아요.
+const ME = {
+  ko: '나는 컴퓨터공학·전자공학을 전공했고(2023 졸업), 2024년 11월부터 로봇 회사에서 현장·소프트웨어 엔지니어로 일해. 제철소와 발전소의 점검 로봇 21대를 설치·수리·시험하고, 열화상(LWIR)·RGB 카메라, 임베디드 리눅스와 systemd, LTE/5G 네트워크, Qualcomm 엣지 AI, ROS 2(사용자 수준), PyTorch를 다뤄. 현장 경험은 있지만 기초를 제대로 배운 적이 없어서 기초부터 실무 깊이까지 다시 다지는 중이야. 목표는 독일에서 로봇 엔지니어로 일하고, 나중에 자율 시스템 석사를 하는 것.',
+  en: "I studied computer science & electronics engineering (graduated 2023) and since Nov 2024 I've been a field & software engineer at a robotics company. I install, repair and test a fleet of 21 inspection robots in steelworks and a power plant, working with thermal (LWIR) and RGB cameras, embedded Linux and systemd, LTE/5G networking, edge AI on Qualcomm, ROS 2 (as a user) and PyTorch. I have field experience but was never properly trained in the fundamentals, so I'm rebuilding from the basics up to real depth. Goal: work as a robotics engineer in Germany, then a master's in autonomous systems."
+};
+const P = {
+  ko: { progress: (d, n, L, u) => `(내 진도: 레슨 ${d}/${n} 완료, Lv.${L}${u ? `, 지금 「${u}」 공부 중` : ''})`, lessonQ: (u, l) => `「${u} › ${l}」 레슨의 문제야.`,
+    q: '문제', code: '코드', opts: '보기', lines: '줄들', ans: '정답', mine: '내가 고른 답', wrongTag: '(틀렸어)', ex: '해설', idk: '모르겠다고 했어',
+    askQ: ok => `이 개념을 아주 쉬운 비유로 다시 설명해주고, ${ok === false ? '내가 왜 헷갈렸을지 짚어주고, ' : ''}실제 로봇·카메라·리눅스 현장에서 어떻게 쓰이는지 예를 하나 들어줘. 마지막에 비슷한 연습 문제 2개를 내주고 내가 답하면 채점해줘. 한국어로, 기술 용어는 영어를 같이 적어줘.`,
+    cardIntro: (u, l) => `「${u} › ${l}」 레슨에서 이 개념을 배우고 있어.`, tip: '팁',
+    askCard: '이걸 일상 비유로 더 쉽게 설명해주고, 실제 로봇 회사 현장(카메라, 리눅스, ROS 2, 엣지 AI)에서 어디에 나오는지 예를 들어줘. 마지막에 내가 이해했는지 확인하는 질문 2개를 내줘. 한국어로, 기술 용어는 영어를 같이 적어줘.',
+    tf: v => v ? 'O (맞다)' : 'X (틀리다)', line: n => `${n}번 줄`, orderAns: '위에 적힌 순서 그대로' },
+  en: { progress: (d, n, L, u) => `(My progress: ${d}/${n} lessons done, Lv.${L}${u ? `, currently studying "${u}"` : ''})`, lessonQ: (u, l) => `This question is from the "${u} › ${l}" lesson.`,
+    q: 'Question', code: 'Code', opts: 'Options', lines: 'Lines', ans: 'Correct answer', mine: 'My answer', wrongTag: '(wrong)', ex: 'Explanation', idk: "I said I don't know",
+    askQ: ok => `Explain this concept again with a very simple analogy, ${ok === false ? 'point out why I probably got confused, ' : ''}and give one example of how it shows up in real robot, camera or Linux field work. Then give me 2 similar practice questions and grade my answers.`,
+    cardIntro: (u, l) => `I'm learning this concept in the "${u} › ${l}" lesson.`, tip: 'Tip',
+    askCard: 'Explain this more simply with an everyday analogy, and show where it appears in real robotics field work (cameras, Linux, ROS 2, edge AI). Then ask me 2 questions to check I understood.',
+    tf: v => v ? 'True' : 'False', line: n => `line ${n}`, orderAns: 'the order listed above' }
+};
+const PL = () => P[LANG] || P.ko;
 function profileLine() {
-  const dn = LESSONS.filter(isDone).length;
   const nx = nextLesson();
-  return `(내 진도: 레슨 ${dn}/${LESSONS.length} 완료, Lv.${lvl()}${nx ? `, 지금 「${nx.unit.title}」 월드 공부 중` : ''})`;
+  return PL().progress(LESSONS.filter(isDone).length, LESSONS.length, lvl(), nx && nx.unit.title);
 }
-const ME = '나는 로봇 회사에서 일하는 신입 엔지니어고, 프로그래밍·AI·로봇 기초를 처음부터 다지는 중이야.';
 function promptForQ(it) {
-  const q = it.q, m = QBY[q.id];
-  let s = `${ME} ${profileLine()}\n\n「${m.unit.title} › ${m.lesson.title}」 레슨의 문제야.\n\n문제: ${q.q.replace(/\*\*/g, '')}\n`;
-  if (q.code) s += `\n코드:\n${q.code}\n`;
-  if (q.o) s += `\n보기: ${q.o.map((o, i) => `(${i + 1}) ${o}`).join('  ')}\n`;
-  if (q.lines) s += `\n줄들:\n${q.lines.map((x, i) => `${i + 1}: ${x}`).join('\n')}\n`;
-  const right = q.t === 'tf' ? (q.a ? 'O (맞다)' : 'X (틀리다)') : q.t === 'type' ? q.a[0] : q.t === 'bug' ? `${q.a + 1}번 줄` : q.t === 'order' ? '위에 적힌 순서 그대로' : q.o[q.a];
-  s += `정답: ${right}\n`;
+  const q = it.q, m = QBY[q.id], p = PL();
+  let s = `${ME[LANG]} ${profileLine()}\n\n${p.lessonQ(m.unit.title, m.lesson.title)}\n\n${p.q}: ${plain(q.q)}\n`;
+  if (q.code) s += `\n${p.code}:\n${q.code}\n`;
+  if (q.o) s += `\n${p.opts}: ${q.o.map((o, i) => `(${i + 1}) ${o}`).join('  ')}\n`;
+  if (q.lines) s += `\n${p.lines}:\n${q.lines.map((x, i) => `${i + 1}: ${x}`).join('\n')}\n`;
+  const right = q.t === 'tf' ? p.tf(q.a) : q.t === 'type' ? q.a[0] : q.t === 'bug' ? p.line(q.a + 1) : q.t === 'order' ? p.orderAns : q.o[q.a];
+  s += `${p.ans}: ${right}\n`;
   if (it.ans != null && !it.ok) {
-    const mine = q.t === 'tf' ? (it.ans ? 'O' : 'X') : q.t === 'type' ? it.typed : q.t === 'bug' ? `${it.ans + 1}번 줄` : q.t === 'order' ? it.picked.map(pi => q.lines[pi]).join(' → ') : q.o[it.ans];
-    s += `내가 고른 답: ${mine} (틀렸어)\n`;
+    const mine = it.ans === 'idk' ? p.idk : q.t === 'tf' ? p.tf(it.ans) : q.t === 'type' ? it.typed : q.t === 'bug' ? p.line(it.ans + 1) : q.t === 'order' ? it.picked.map(pi => q.lines[pi]).join(' → ') : q.o[it.ans];
+    s += `${p.mine}: ${mine} ${p.wrongTag}\n`;
   }
-  s += `해설: ${(q.ex || '').replace(/\*\*/g, '')}\n\n`;
-  s += `이 개념을 아주 쉬운 비유로 다시 설명해주고, ${it.ok === false ? '내가 왜 헷갈렸을지 짚어주고, ' : ''}실제 로봇·카메라 코드에서 어떻게 쓰이는지 예를 하나 들어줘. 마지막에 비슷한 연습 문제 2개를 내주고 내가 답하면 채점해줘. 한국어로, 기술 용어는 영어를 같이 적어줘.`;
+  s += `${p.ex}: ${plain(q.ex)}\n\n${p.askQ(it.ok)}`;
   return s;
 }
 function promptForCard() {
-  const l = Q.lesson, c = l.learn[Q.card];
-  const body = [c.b, c.code ? `\n${c.code}` : '', c.tip ? `\n(팁) ${c.tip}` : ''].join('').replace(/\*\*/g, '');
-  return `${ME} ${profileLine()}\n\n「${l.unit.title} › ${l.title}」 레슨에서 이 개념을 배우고 있어.\n\n[${c.h}]\n${body}\n\n이걸 중학생도 알 수 있게 일상 비유로 더 쉽게 설명해주고, 실제 로봇 회사 코드에서 어디에 나오는지 예를 들어줘. 마지막에 내가 이해했는지 확인하는 질문 2개를 내줘. 한국어로, 기술 용어는 영어를 같이 적어줘.`;
+  const l = Q.lesson, c = l.learn[Q.card], p = PL();
+  const body = [c.b, c.code ? `\n${c.code}` : '', c.tip ? `\n(${p.tip}) ${c.tip}` : ''].join('');
+  return `${ME[LANG]} ${profileLine()}\n\n${p.cardIntro(l.unit.title, l.title)}\n\n[${plain(c.h)}]\n${plain(body)}\n\n${p.askCard}`;
 }
 function profileMd() {
-  const li = lvInfo();
-  let s = `# 내 학습 프로필 (${today()})\n\n${ME}\n목표: 회사의 로봇·카메라(비전) 코드를 읽고 이해하고 고칠 수 있게 되기.\n\n`;
-  s += `- 레벨: Lv.${li.L} ${li.title.replace(/^\S+\s/, '')} · ${S.xp} XP\n- 연속 학습: ${curStreak()}일 (최고 ${S.best || 0}일)\n- 완료 레슨: ${LESSONS.filter(isDone).length}/${LESSONS.length}\n\n## 월드별 진도\n`;
+  const li = lvInfo(), en = LANG === 'en';
+  const skillName = k => k ? t(SKL[k]) : t('notChecked');
+  let s = en ? `# My learning profile (${today()})\n\n${ME.en}\n\n` : `# 내 학습 프로필 (${today()})\n\n${ME.ko}\n\n`;
+  s += en ? `- Level: Lv.${li.L} · ${S.xp} XP\n- Streak: ${curStreak()} days (best ${S.best || 0})\n- Lessons done: ${LESSONS.filter(isDone).length}/${LESSONS.length}\n\n## Worlds (skill check · progress)\n`
+    : `- 레벨: Lv.${li.L} · ${S.xp} XP\n- 연속 학습: ${curStreak()}일 (최고 ${S.best || 0}일)\n- 완료 레슨: ${LESSONS.filter(isDone).length}/${LESSONS.length}\n\n## 월드별 (실력 진단 · 진도)\n`;
   UNITS.forEach(u => {
     const st = unitStats(u);
-    s += `- ${u.n}. ${u.title} (${u.en}): 레슨 ${st.d}/${st.n}, 별 ${st.stars}/${st.n * 3}${S.boss[u.id] != null ? `, 보스전 ${S.boss[u.id]}%` : ''}\n`;
+    s += `- [${u.tier === 2 ? (en ? 'Stage 2' : '2단계') : (en ? 'Stage 1' : '1단계')}] ${u.title}: ${skillName(S.skill[u.id])} · ${t('lessonsN', { d: st.d, n: st.n })}${isSkipped(u) ? ' · ' + t('skipped') : ''}${S.boss[u.id] != null ? ` · boss ${S.boss[u.id]}%` : ''}\n`;
   });
   const weak = Object.entries(S.cards).filter(([id, c]) => QBY[id] && c.w > 0).sort((a, b) => (b[1].w - b[1].r * 0.5) - (a[1].w - a[1].r * 0.5)).slice(0, 12);
-  s += `\n## 자주 틀린 문제 (약한 부분)\n`;
-  if (!weak.length) s += `- 아직 없음\n`;
-  weak.forEach(([id, c]) => { const m = QBY[id]; s += `- [${m.unit.title} › ${m.lesson.title}] ${m.q.q.replace(/\*\*/g, '')} (틀림 ${c.w}번, 맞음 ${c.r}번)\n`; });
+  s += en ? `\n## Questions I keep missing\n` : `\n## 자주 틀린 문제 (약한 부분)\n`;
+  if (!weak.length) s += en ? `- none yet\n` : `- 아직 없음\n`;
+  weak.forEach(([id, c]) => { const m = QBY[id]; s += `- [${m.unit.title} › ${m.lesson.title}] ${plain(m.q.q)} (✗${c.w} ✓${c.r})\n`; });
   const strong = LESSONS.filter(l => S.done[l.id] === 3).map(l => l.title);
-  if (strong.length) s += `\n## 잘하는 부분 (별 3개 레슨)\n- ${strong.slice(-15).join(', ')}\n`;
+  if (strong.length) s += (en ? `\n## Strong (3-star lessons)\n- ` : `\n## 잘하는 부분 (별 3개 레슨)\n- `) + strong.slice(-15).join(', ') + '\n';
   const nx = nextLesson();
-  s += `\n## 다음에 배울 것\n- ${nx ? `${nx.unit.title} › ${nx.title} (${nx.en})` : '엔지니어링 트랙 완료'}\n`;
+  s += (en ? `\n## Next up\n- ` : `\n## 다음에 배울 것\n- `) + (nx ? `${nx.unit.title} › ${nx.title}` : t('todoEngDone')) + '\n';
   const de = sibling('de'), bi = sibling('bible');
   if (de || bi) {
-    s += `\n## 다른 공부\n`;
-    if (de) s += `- 독일어: ${de.xp} XP, 연속 ${de.streak}일\n`;
-    if (bi) s += `- 말씀암송: ${bi.xp} XP, 연속 ${bi.streak}일\n`;
+    s += en ? `\n## Other studies\n` : `\n## 다른 공부\n`;
+    if (de) s += `- ${sibName('de')}: ${de.xp} XP, 🔥${de.streak}\n`;
+    if (bi) s += `- ${sibName('bible')}: ${bi.xp} XP, 🔥${bi.streak}\n`;
   }
-  s += `\n---\n이 프로필을 보고 (1) 내 수준을 한 문단으로 진단하고, (2) 약한 부분을 쉬운 비유로 다시 설명하고, (3) 이번 주에 해볼 작은 실습 3개를 추천해줘. 한국어로, 기술 용어는 영어 병기.`;
+  s += en ? `\n---\nBased on this profile: (1) diagnose my level in one paragraph, (2) re-explain my weak spots with simple analogies, (3) suggest 3 small hands-on exercises for this week that fit my job.`
+    : `\n---\n이 프로필을 보고 (1) 내 수준을 한 문단으로 진단하고, (2) 약한 부분을 쉬운 비유로 다시 설명하고, (3) 내 일에 맞는 이번 주 작은 실습 3개를 추천해줘. 한국어로, 기술 용어는 영어 병기.`;
   return s;
 }
-function openAsk(text, title) {
-  sheet = { kind: 'ask', text, title };
-  renderSheet();
+
+/* ---------- 백업 파일 ---------- */
+const SYNC_FIELDS = ['xp', 'streak', 'best', 'lastDay', 'todayXp', 'goal', 'done', 'doneDay', 'cards', 'missions', 'boss', 'rot', 'skill', 'skillAt', 'skip', 'tour', 'rz'];
+function packFields() { const s = {}; SYNC_FIELDS.forEach(k => { s[k] = S[k]; }); return s; }
+function backupText() { return JSON.stringify({ v: 1, app: 'learnhub', kind: 'backup', at: Date.now(), s: packFields() }); }
+const isFresh = s => !s.xp && !Object.keys(s.done || {}).length && !s.skillAt;
+function saveFile() {
+  try {
+    const blob = new Blob([backupText()], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'learnhub-backup-' + today() + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) { } }, 2000);
+    S.backupAt = Date.now(); store(); render(); toast(t('saved'));
+  } catch (e) { toast(t('copyFail')); }
 }
+// 백업을 지금 진도에 합쳐요 (더 많이 한 쪽이 남아요). 지금 기기가 비었으면 그대로 받아요.
+function restore(txt) {
+  let d;
+  try { d = JSON.parse(String(txt).trim()); } catch (e) { return false; }
+  if (!d || typeof d !== 'object') return false;
+  let s = null;
+  if (d.app === 'learnhub' && d.s && typeof d.s === 'object') s = d.s;
+  else if (d.v === 1 && d.done && typeof d.done === 'object') s = d; // 1차 버전의 내보내기 글
+  if (!s) return false;
+  const R = Object.assign({}, s, { rz: S.rz || 0 });
+  if (isFresh(S)) { const keep = { acct: S.acct, backupAt: S.backupAt }; S = Object.assign(blank(), mergeState(blank(), R), keep); if (typeof s.goal === 'number') S.goal = s.goal; }
+  else mergeState(S, R);
+  save(); return true;
+}
+
+/* ---------- 계정 동기화 (독일어·말씀 앱과 같은 서버, /hub 자리) ---------- */
+// 서버에는 사람마다 JSON 하나: {v, app, at, s: 진도, pub: 요약}. 두 기기의 진도는 mergeState 로 합쳐요.
+const sync = { busy: false, again: false, t: null, err: '' };
+function mergeState(L, R) {
+  if (!R || typeof R !== 'object') return L;
+  const num = x => (typeof x === 'number' && isFinite(x) && x >= 0) ? x : 0;
+  const obj = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
+  const rz = num(R.rz);
+  if (rz < (L.rz || 0)) return L;
+  if (rz > (L.rz || 0)) { const keep = { acct: L.acct, goal: L.goal, tour: L.tour, backupAt: L.backupAt }; Object.assign(L, blank(), keep, { rz }); }
+  const rc = obj(R.cards);
+  Object.keys(rc).forEach(k => {
+    const r = rc[k]; if (!QBY[k] || !r || typeof r !== 'object') return;
+    const l = L.cards[k];
+    if (!l || num(r.t) > num(l.t)) L.cards[k] = { b: Math.min(7, Math.floor(num(r.b))), d: typeof r.d === 'string' && DAY_RE.test(r.d) ? r.d : null, w: num(r.w), r: num(r.r), t: num(r.t) };
+  });
+  const rd = obj(R.done); Object.keys(rd).forEach(k => { if (LBY[k]) L.done[k] = Math.min(3, Math.max(L.done[k] || 0, num(rd[k]))); });
+  const rdd = obj(R.doneDay); Object.keys(rdd).forEach(k => { const v = rdd[k]; if (LBY[k] && typeof v === 'string' && DAY_RE.test(v) && (!L.doneDay[k] || v > L.doneDay[k])) L.doneDay[k] = v; });
+  const rm = obj(R.missions); Object.keys(rm).forEach(k => { if (LBY[k] && rm[k] && !L.missions[k]) L.missions[k] = rm[k]; });
+  const rb = obj(R.boss); Object.keys(rb).forEach(k => { if (UBY[k]) L.boss[k] = Math.max(L.boss[k] || 0, Math.min(100, num(rb[k]))); });
+  const rs = obj(R.skip); Object.keys(rs).forEach(k => { const v = +rs[k]; if (UBY[k] && isFinite(v) && Math.abs(v) > Math.abs(L.skip[k] || 0)) L.skip[k] = v; });
+  if (num(R.skillAt) > (L.skillAt || 0)) {
+    const sk = obj(R.skill), out = {};
+    Object.keys(sk).forEach(k => { if (UBY[k] && SKL[sk[k]]) out[k] = sk[k]; });
+    L.skill = out; L.skillAt = num(R.skillAt);
+  }
+  L.xp = Math.max(L.xp || 0, Math.floor(num(R.xp)));
+  L.best = Math.max(L.best || 0, Math.floor(num(R.best)));
+  L.rot = Math.max(L.rot || 0, Math.floor(num(R.rot)));
+  L.tour = Math.max(L.tour || 0, num(R.tour));
+  const rl = typeof R.lastDay === 'string' && DAY_RE.test(R.lastDay) ? R.lastDay : null;
+  if (rl && (!L.lastDay || rl > L.lastDay)) { L.lastDay = rl; L.streak = Math.floor(num(R.streak)); }
+  else if (rl && rl === L.lastDay) L.streak = Math.max(L.streak || 0, Math.floor(num(R.streak)));
+  const rt = obj(R.todayXp);
+  if (rt.day === today()) {
+    if (L.todayXp.day === rt.day) L.todayXp.xp = Math.max(L.todayXp.xp || 0, num(rt.xp));
+    else L.todayXp = { day: rt.day, xp: num(rt.xp) };
+  }
+  return L;
+}
+function packState() {
+  return { v: 1, app: 'learnhub', at: S.updatedAt, s: packFields(),
+    pub: { name: S.acct.name, xp: S.xp, lv: lvl(), streak: curStreak(), lessons: LESSONS.filter(isDone).length } };
+}
+const canSync = () => !!(SYNC_URL && S.acct && S.acct.code && typeof fetch === 'function');
+function syncSoon() {
+  if (!canSync()) return;
+  clearTimeout(sync.t);
+  sync.t = setTimeout(() => { sync.t = null; syncNow(); }, 1500);
+}
+async function syncOnce(st) {
+  const url = SYNC_URL + '/v1/p/' + encodeURIComponent(st.acct.code);
+  for (let n = 0; n < 3; n++) {
+    const g = await fetch(url, { cache: 'no-store' });
+    if (S !== st) return 'stale';
+    let etag = null;
+    if (g.status === 200) {
+      etag = g.headers.get('ETag');
+      const d = await g.json();
+      if (S !== st) return 'stale';
+      if (d && d.s) { mergeState(S, d.s); store(); }
+    } else if (g.status !== 404) return t('syncFail') + ' (' + g.status + ')';
+    const h = { 'Content-Type': 'application/json' };
+    if (etag) h['If-Match'] = etag; else h['If-None-Match'] = '*';
+    const p = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify(packState()), keepalive: true });
+    if (S !== st) return 'stale';
+    if (p.status === 204 || p.status === 200) return true;
+    if (p.status !== 412) return t('syncFail') + ' (' + p.status + ')';
+  }
+  return t('syncFail');
+}
+async function syncNow(manual) {
+  if (!canSync()) return false;
+  if (sync.busy) { sync.again = true; return false; }
+  sync.busy = true; sync.again = false;
+  const st = S; let r;
+  try { r = await syncOnce(st); } catch (e) { r = t('syncFail'); }
+  sync.busy = false;
+  if (S === st) {
+    if (r === true) { sync.err = ''; S.syncAt = Date.now(); store(); if (manual) toast(t('syncOk')); }
+    else if (r !== 'stale') { sync.err = r; if (manual) toast(r); }
+    if (!Q && !sheet && (view.name === 'home' || view.name === 'me')) render();
+  }
+  if (sync.again) { sync.again = false; return syncNow(); }
+  return r === true;
+}
+async function acctSubmit(mode) {
+  if (!sheet || sheet.kind !== 'acct' || sheet.busy) return;
+  const name = String(($('#acName') || {}).value || '').replace(/\s+/g, ' ').trim(), pin = String(($('#acPin') || {}).value || '').trim();
+  if (name.length < 2 || name.length > 10 || /[<>]/.test(name)) { toast(t('syncName')); return; }
+  if (!/^[0-9]{4,6}$/.test(pin)) { toast(t('syncPin')); return; }
+  sheet.busy = true; const sh = sheet; let r;
+  try { r = await fetch(SYNC_URL + '/v1/' + mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, pin }) }); }
+  catch (e) { sh.busy = false; toast(t('syncFail') + ' ' + t('syncNoServer')); return; }
+  sh.busy = false;
+  if (sheet !== sh) return;
+  if (r.status === 200 || r.status === 201) {
+    let d = null; try { d = await r.json(); } catch (e) { }
+    if (!d || typeof d.code !== 'string') { toast(t('syncFail')); return; }
+    S.acct = { name: String(d.name || name), code: d.code }; store(); closeSheet(); render();
+    toast(t('syncAs', { n: S.acct.name }));
+    syncNow(true); return;
+  }
+  const why = { 400: 'syncBad', 401: 'syncWrongPin', 404: mode === 'signup' ? 'syncNoServer' : 'syncNoAcct', 409: 'syncTaken', 429: 'syncSlow' };
+  toast(why[r.status] ? t(why[r.status]) : t('syncFail') + ' (' + r.status + ')');
+}
+
+/* ---------- 아래 시트 ---------- */
+function openSheet(s) { sheet = s; renderSheet(); }
 function renderSheet() {
   const el = $('#sheet');
   if (!sheet) { el.innerHTML = ''; return; }
   let h = `<div class="sheetbg" data-act="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sheet.title)}">`;
-  h += `<div class="row"><h3>${esc(sheet.title)}</h3><span class="spacer"></span><button class="backbtn" data-act="closeSheet" aria-label="닫기">닫기</button></div>`;
+  h += `<div class="row"><h3>${esc(sheet.title)}</h3><span class="spacer"></span><button class="backbtn" data-act="closeSheet">${esc(t('close'))}</button></div>`;
   if (sheet.kind === 'ask') {
-    h += `<p class="muted" style="margin-top:0">질문을 만들어 뒀어요. 고쳐도 돼요. Claude는 질문이 바로 들어가고, 다른 AI는 복사한 뒤 붙여넣어요.</p>
-      <textarea id="asktext" aria-label="AI에게 보낼 질문">${esc(sheet.text)}</textarea>
-      <button class="primary" data-act="toClaude">Claude에게 물어보기</button>
-      <button class="ghost" data-act="toGemini">복사하고 Gemini 열기</button>
-      <button class="ghost" data-act="copyAsk">복사만 하기 (홈랩 AI 등)</button>
-      <p class="tiny">홈랩 AI 바로 연결은 다음 업데이트에서 추가할게요.</p>`;
+    h += `<p class="muted" style="margin-top:0">${esc(t('askD'))}</p><textarea id="asktext" aria-label="${esc(sheet.title)}">${esc(sheet.text)}</textarea>
+      <button class="btn3d" data-act="toClaude">${esc(t('toClaude'))}</button>
+      <button class="ghost" data-act="toGemini">${esc(t('toGemini'))}</button>
+      <button class="ghost" data-act="copyAsk">${esc(t('copyOnly'))}</button><p class="tiny">${esc(t('homelabSoon'))}</p>`;
   } else if (sheet.kind === 'export') {
-    h += `<p class="muted" style="margin-top:0">아래 글 전체를 복사해서 다른 기기의 "가져오기"에 붙여넣으세요.</p>
-      <textarea id="asktext" readonly>${esc(JSON.stringify(S))}</textarea><button class="primary" data-act="copyAsk">복사하기</button>`;
+    h += `<p class="muted" style="margin-top:0">${esc(t('exportD'))}</p><textarea id="asktext" readonly>${esc(backupText())}</textarea>
+      <button class="btn3d" data-act="copyAsk" data-id="backup">${esc(t('copyCode'))}</button>`;
   } else if (sheet.kind === 'import') {
-    h += `<p class="muted" style="margin-top:0">내보낸 글을 붙여넣으세요. 지금 기기의 진도는 덮어써져요.</p>
-      <textarea id="asktext" placeholder="{&quot;v&quot;:1, ...}"></textarea><button class="primary" data-act="doImport">가져오기</button>`;
+    h += `<p class="muted" style="margin-top:0">${esc(t('importD'))}</p><textarea id="asktext" placeholder="{&quot;v&quot;:1, ...}"></textarea>
+      <button class="btn3d" data-act="doImport">${esc(t('importBtn'))}</button>`;
   } else if (sheet.kind === 'reset') {
-    h += `<p>정말 이 기기의 학습 허브 진도를 모두 지울까요? 독일어·말씀 앱 진도는 그대로예요.</p>
-      <button class="primary" style="background:var(--warn)" data-act="doReset">모두 지우기</button><button class="ghost" data-act="closeSheet">취소</button>`;
+    h += `<p>${esc(t('resetD'))}</p><button class="btn3d bad" data-act="doReset">${esc(t('resetBtn'))}</button><button class="ghost" data-act="closeSheet">${esc(t('cancel'))}</button>`;
+  } else if (sheet.kind === 'acct') {
+    h += `<p class="muted" style="margin-top:0">${esc(t('syncD'))}</p>
+      <label class="tiny" for="acName">${esc(t('syncName'))}</label><input id="acName" class="field" maxlength="10" autocomplete="username">
+      <label class="tiny" for="acPin">${esc(t('syncPin'))}</label><input id="acPin" class="field" inputmode="numeric" maxlength="6" autocomplete="current-password" type="password">
+      <div class="row"><button class="btn3d" style="flex:1" data-act="acctIn">${esc(t('syncIn'))}</button><button class="ghost" style="flex:1;margin-top:12px" data-act="acctNew">${esc(t('syncNew'))}</button></div>
+      <p class="tiny">${esc(t('syncNote'))}</p>`;
   }
   el.innerHTML = h + `</div></div>`;
 }
 function closeSheet() { sheet = null; renderSheet(); }
-async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); return true; }
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; }
   catch (e) {
     const ta = $('#asktext'); if (ta) { ta.removeAttribute('readonly'); ta.select(); try { return document.execCommand('copy'); } catch (x) { } }
     return false;
   }
+}
+function setLang(l) {
+  if (l !== 'ko' && l !== 'en') return;
+  try { localStorage.setItem('learnhub-lang', l); } catch (e) { }
+  location.reload();
 }
 
 /* ---------- 이벤트 ---------- */
@@ -632,13 +909,23 @@ document.addEventListener('click', async e => {
     case 'tab': setTab(id); break;
     case 'back': if (history.state) history.back(); else goBack(); break;
     case 'home': Q = null; if (tab !== 'home') setTab('home'); else go({ name: 'home' }); break;
+    case 'setLang': setLang(id); break;
     case 'daily': startDaily(); break;
     case 'review': startReview(null); break;
+    case 'checkIntro': Q = null; go({ name: 'checkIntro' }); break;
+    case 'checkStart': startCheck(); break;
+    case 'idk': answer('idk'); break;
+    case 'skipKnown': {
+      UNITS.forEach(u => { if (S.skill[u.id] === 'known' && !isSkipped(u) && !unitStats(u).all) S.skip[u.id] = Date.now(); });
+      save(); toast(t('checkSkipDone')); render(); break;
+    }
+    case 'skipWorld': S.skip[id] = Date.now(); save(); toast(t('checkSkipDone')); render(); break;
+    case 'unskip': S.skip[id] = -Date.now(); save(); render(); break;
     case 'track': go({ name: 'learn', track: id }); break;
-    case 'unit': go({ name: 'unit', id }); break;
+    case 'unit': Q = null; go({ name: 'unit', id }); break;
     case 'lesson': {
       const l = LBY[id];
-      if (!unlocked(l)) { toast('🔒 앞 레슨을 먼저 끝내요'); break; }
+      if (!unlocked(l)) { toast(t('lockedLesson')); break; }
       startLesson(id, view.name === 'home' || (Q && Q.kind === 'review') ? 'home' : 'unit'); break;
     }
     case 'boss': startBoss(id); break;
@@ -649,36 +936,51 @@ document.addEventListener('click', async e => {
     case 'unpick': cur().picked.splice(+id, 1); render(); break;
     case 'checkOrder': answer(null); break;
     case 'next': nextQ(); break;
-    case 'mission': if (!S.missions[id]) { S.missions[id] = today(); gain(5, 'mission'); toast('🛠️ 미션 완료! +5 XP'); render(); } break;
-    case 'ask': openAsk(promptForQ(cur()), '🤖 AI에게 물어보기'); break;
-    case 'askCard': openAsk(promptForCard(), '🤖 더 쉽게 설명해줘'); break;
-    case 'profile': openAsk(profileMd(), '🤖 내 학습 프로필'); break;
+    case 'mission': if (!S.missions[id]) { S.missions[id] = today(); gain(5, 'mission'); toast(t('missionToast')); confetti(30); render(); } break;
+    case 'ask': openSheet({ kind: 'ask', title: t('askSheetT'), text: promptForQ(cur()) }); break;
+    case 'askCard': openSheet({ kind: 'ask', title: t('askCardT'), text: promptForCard() }); break;
+    case 'profile': openSheet({ kind: 'ask', title: t('profileT'), text: profileMd() }); break;
     case 'closeSheet': closeSheet(); break;
-    case 'toClaude': {
-      const t = $('#asktext').value;
-      window.open('https://claude.ai/new?q=' + encodeURIComponent(t), '_blank', 'noopener'); break;
-    }
+    case 'toClaude': window.open('https://claude.ai/new?q=' + encodeURIComponent($('#asktext').value), '_blank', 'noopener'); break;
     case 'toGemini': {
       const ok = await copyText($('#asktext').value);
-      toast(ok ? '📋 복사했어요. Gemini에 붙여넣으세요' : '복사가 안 됐어요. 글을 길게 눌러 복사해주세요');
+      toast(ok ? t('copiedGemini') : t('copyFail'));
       window.open('https://gemini.google.com/app', '_blank', 'noopener'); break;
     }
-    case 'copyAsk': { const ok = await copyText($('#asktext').value); toast(ok ? '📋 복사했어요' : '복사가 안 됐어요. 글을 길게 눌러 복사해주세요'); break; }
-    case 'goal': S.goal = +id; save(); render(); break;
-    case 'export': sheet = { kind: 'export', title: '진도 내보내기' }; renderSheet(); break;
-    case 'import': sheet = { kind: 'import', title: '진도 가져오기' }; renderSheet(); break;
-    case 'doImport': {
-      try {
-        const o = JSON.parse($('#asktext').value);
-        if (!o || typeof o !== 'object' || o.v !== 1) throw new Error('bad');
-        S = Object.assign(blank(), o); save(); closeSheet(); toast('✅ 진도를 가져왔어요'); render(); renderTabs();
-      } catch (x) { toast('형식이 맞지 않아요. 내보낸 글 전체를 붙여넣어 주세요'); }
+    case 'copyAsk': {
+      const ok = await copyText($('#asktext').value);
+      toast(ok ? t('copied') : t('copyFail'));
+      if (ok && id === 'backup') { S.backupAt = Date.now(); store(); }
       break;
     }
-    case 'reset': sheet = { kind: 'reset', title: '진도 초기화' }; renderSheet(); break;
-    case 'doReset': S = blank(); save(); closeSheet(); toast('진도를 지웠어요'); go({ name: 'home' }); setTab('home'); break;
+    case 'goal': S.goal = +id; save(); render(); break;
+    case 'saveFile': saveFile(); break;
+    case 'loadFile': { const f = $('#filein'); if (f) { f.value = ''; f.click(); } break; }
+    case 'export': openSheet({ kind: 'export', title: t('exportT') }); break;
+    case 'import': openSheet({ kind: 'import', title: t('importT') }); break;
+    case 'doImport':
+      if (restore($('#asktext').value)) { closeSheet(); toast(t('imported')); render(); renderTabs(); } else toast(t('importBad'));
+      break;
+    case 'reset': openSheet({ kind: 'reset', title: t('resetT') }); break;
+    case 'doReset': {
+      // 계정이 있으면 rz(초기화 번호)를 올려서 다른 기기도 함께 초기화돼요
+      const keep = { acct: S.acct, rz: (S.rz || 0) + 1, goal: S.goal, tour: 1 };
+      S = Object.assign(blank(), keep); save(); closeSheet(); toast(t('resetDone')); setTab('home'); break;
+    }
+    case 'acct': openSheet({ kind: 'acct', title: t('syncT') }); break;
+    case 'acctIn': acctSubmit('login'); break;
+    case 'acctNew': acctSubmit('signup'); break;
+    case 'syncNow': syncNow(true); break;
+    case 'syncOut': S.acct = null; S.syncAt = 0; sync.err = ''; store(); render(); break;
     case 'tourOk': S.tour = 1; save(); render(); break;
   }
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'filein' || !e.target.files || !e.target.files[0]) return;
+  const r = new FileReader();
+  r.onload = () => { if (restore(r.result)) { toast(t('imported')); render(); renderTabs(); } else toast(t('importBad')); };
+  r.onerror = () => toast(t('importBad'));
+  r.readAsText(e.target.files[0]);
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-act="typeForm"]'); if (!f) return;
@@ -686,18 +988,21 @@ document.addEventListener('submit', e => {
   const v = $('#typein').value; if (!v.trim()) return;
   answer(v);
 });
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && sheet) closeSheet();
-});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
 window.addEventListener('popstate', () => {
   goBack();
   if (view.name !== tab && view.name !== 'learn') history.pushState({ d: 1 }, '');
 });
-// 다른 탭(독일어·말씀)에서 공부하고 돌아오면 오늘 할 일을 새로
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !SIBLINGS[tab] && (view.name === 'home')) render(); });
+// 다른 탭(독일어·말씀)이나 다른 앱에서 돌아오면 동기화하고 오늘 할 일을 새로
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (canSync()) syncNow();
+  if (!SIBLINGS[tab] && view.name === 'home' && !sheet) render();
+});
 
 /* ---------- 시작 ---------- */
 setTab('home');
+if (S.acct) syncNow();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
 }
