@@ -9,7 +9,7 @@ for (const f of fs.readdirSync(path.join(root, 'content/en')).filter(f => f.ends
 
 // app.js 의 runCode 와 같은 규칙
 function runCode(x, u, code) {
-  if (!u.run || x.run === false) return '';
+  if (x.run === false || !(u.run || x.run === true)) return '';
   const c = x.t === 'bug' ? x.lines.join('\n') : code;
   if (!c || /_{3,}/.test(c) || (x.t && !['mc', 'tf', 'bug'].includes(x.t))) return '';
   return (x.pre ? x.pre + '\n' : '') + c;

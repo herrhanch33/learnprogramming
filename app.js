@@ -11,11 +11,16 @@ document.body.classList.toggle('en', LANG === 'en');
 /* ---------- 과목(트랙) · 단계 · 다른 앱 ---------- */
 const TRACKS = [
   { id: 'eng', icon: '💻', name: () => t('trackEng'), sub: () => t('trackEngSub') },
-  { id: 'think', icon: '📐', name: () => t('trackThink'), sub: () => t('trackThinkSub'), soon: true }
+  { id: 'think', icon: '📐', name: () => t('trackThink'), sub: () => t('trackThinkSub') }
 ];
-const TIERS = { 1: { name: () => t('tier1'), desc: () => t('tier1d') }, 2: { name: () => t('tier2'), desc: () => t('tier2d') } };
+// 과목마다 묶음 이름이 달라요. 엔지니어링은 1·2단계, 수학·생각은 수학 / 생각하는 법.
+const TIERS = {
+  eng: { 1: { name: () => t('tier1'), desc: () => t('tier1d') }, 2: { name: () => t('tier2'), desc: () => t('tier2d') } },
+  think: { 1: { name: () => t('thinkT1'), desc: () => t('thinkT1d') }, 2: { name: () => t('thinkT2'), desc: () => t('thinkT2d') } }
+};
 const COLORS = { u1: '#7b61ff', u2: '#2f9e44', u3: '#1c7ed6', u4: '#5c6b7a', u5: '#e8590c', u6: '#0ca678', u7: '#3b5bdb', u8: '#c2255c',
-  u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4' };
+  u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4',
+  m1: '#1971c2', m2: '#c2410c', m3: '#6741d9', m4: '#087f5b' };
 // 세 앱이 같은 사이트(herrhanch33.github.io)의 옆 폴더라서 진도를 함께 읽을 수 있어요.
 const SIB = /\/learnprogramming\//.test(location.pathname) ? '../' : 'https://herrhanch33.github.io/';
 const SIBLINGS = {
@@ -159,9 +164,11 @@ function unlocked(l) { const i = l.unit.lessons.indexOf(l); return i === 0 || is
 function nextInTrack(tr) { return LESSONS.find(l => l.unit.track === tr && !isSkipped(l.unit) && !isDone(l)) || null; }
 // 과목을 돌아가며(rotate) 다음 레슨을 고르기
 function nextLesson() {
-  const open = TRACKS.filter(x => !x.soon && nextInTrack(x.id));
-  if (!open.length) return null;
-  return nextInTrack(open[(S.rot || 0) % open.length].id);
+  for (let k = 0; k < TRACKS.length; k++) {
+    const l = nextInTrack(TRACKS[((S.rot || 0) + k) % TRACKS.length].id);
+    if (l) return l;
+  }
+  return null;
 }
 const doneToday = () => Object.values(S.doneDay || {}).includes(today());
 
@@ -329,7 +336,7 @@ function vHome() {
   const todo = (on, icon, tt, m, act, id) => `<button class="todo${on ? ' on' : ''}" data-act="${act}" data-id="${id || ''}"><span class="ck" aria-hidden="true">${on ? '✓' : ''}</span>
     <span class="main"><span class="t">${icon} ${esc(tt)}</span><span class="m">${esc(m)}</span></span><span aria-hidden="true">›</span></button>`;
   h += `<h2 class="secttl">${esc(t('todayTodo'))}</h2><div class="card" style="padding:4px 14px">`;
-  h += todo(doneToday(), '💻', t('todoEng'), nx ? t('todoEngNext', { u: nx.unit.title, t: nx.title }) : t('todoEngDone'), 'daily');
+  h += todo(doneToday(), nx ? nx.unit.icon : '💻', t('todoEng'), nx ? t('todoEngNext', { u: nx.unit.title, t: nx.title }) : t('todoEngDone'), 'daily');
   h += todo(de && de.today, '🇩🇪', t('todoDe'), de ? t('sibStat', { x: de.xp.toLocaleString(), s: de.streak }) : t('todoDeOpen'), 'tab', 'de');
   h += todo(bi && bi.today, '📖', t('todoBible'), bi ? t('sibStat', { x: bi.xp.toLocaleString(), s: bi.streak }) : t('todoBibleOpen'), 'tab', 'bible');
   h += `</div>`;
@@ -359,11 +366,6 @@ function vLearn() {
   const tr = view.track || 'eng';
   let h = topBar(t('learnTitle'));
   h += `<div class="seg" role="group" aria-label="${esc(t('learnTitle'))}">` + TRACKS.map(x => `<button aria-pressed="${x.id === tr}" data-act="track" data-id="${x.id}">${x.icon} ${esc(x.name())}<br><small>${esc(x.sub())}</small></button>`).join('') + `</div>`;
-  const T = TRACKS.find(x => x.id === tr);
-  if (T.soon) {
-    return h + `<div class="card"><b>${esc(t('thinkSoonT'))}</b><ol class="muted">${t('thinkSoonList').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-      <p class="muted">${esc(t('thinkSoonB'))}</p></div>`;
-  }
   h += `<input type="search" id="find" class="find" placeholder="${esc(t('findPh'))}" aria-label="${esc(t('findPh'))}" value="${esc(view.find || '')}" autocomplete="off" enterkeyhint="search">
     <div id="findout">${findHtml(view.find)}</div>`;
   h += `<button class="cta second slim" data-act="playground"><span class="big" aria-hidden="true">🐍</span><span><span class="cta-main">${esc(t('playT'))}</span><span class="cta-sub">${esc(t('playSub'))}</span></span></button>`;
@@ -371,9 +373,10 @@ function vLearn() {
   [1, 2].forEach(tier => {
     const us = UNITS.filter(u => u.track === tr && u.tier === tier);
     if (!us.length) return;
-    h += `<div class="tierhead"><span class="num">${tier}</span><b>${esc(TIERS[tier].name())}</b><span class="rule"></span></div>
-      <p class="muted tierdesc">${esc(TIERS[tier].desc())}</p><ul class="list">` + us.map(u => worldCard(u, nx && nx.unit === u)).join('') + `</ul>`;
+    h += `<div class="tierhead"><span class="num">${tier}</span><b>${esc(TIERS[tr][tier].name())}</b><span class="rule"></span></div>
+      <p class="muted tierdesc">${esc(TIERS[tr][tier].desc())}</p><ul class="list">` + us.map(u => worldCard(u, nx && nx.unit === u)).join('') + `</ul>`;
   });
+  if (tr === 'think') h += `<p class="muted tierdesc" style="margin-top:12px">${esc(t('thinkNext'))}</p>`;
   return h;
 }
 
@@ -639,6 +642,9 @@ function vResult() {
     if (nx && nx.unit === l.unit) h += `<button class="btn3d" data-act="lesson" data-id="${nx.id}">${esc(t('nextLesson', { t: nx.title }))}</button>`;
     else if (unitStats(l.unit).all && S.boss[l.unit.id] == null) h += `<button class="btn3d bad" data-act="boss" data-id="${l.unit.id}">${esc(t('bossGo'))}</button>`;
     else if (nx) h += `<button class="btn3d" data-act="lesson" data-id="${nx.id}">${esc(t('nextIn', { u: nx.unit.title, t: nx.title }))}</button>`;
+    // 과목을 돌아가며 추천하지만, 같은 월드를 이어서 하고 싶을 때도 한 번에 갈 수 있게
+    const same = l.unit.lessons.find(x => !isDone(x));
+    if (same && same !== nx && unlocked(same)) h += `<button class="ghost" data-act="lesson" data-id="${same.id}">${esc(t('nextLesson', { t: same.title }))}</button>`;
     h += home;
   } else if (Q.kind === 'review' || Q.kind === 'weak') {
     const tot = Q.items.filter(x => !x.retry).length;
@@ -709,7 +715,8 @@ function finish() {
     S.done[l.id] = Math.max(S.done[l.id] || 0, Q.stars);
     S.doneDay[l.id] = today();
     l.quiz.forEach(q => addToDeck(q.id));
-    if (firstTime) S.rot = (S.rot || 0) + 1;
+    // 방금 끝낸 과목의 다음 과목 차례로 (엔지니어링 → 수학·생각 → 엔지니어링 …)
+    if (firstTime) S.rot = (TRACKS.findIndex(x => x.id === l.unit.track) + 1) % TRACKS.length;
     const bonus = firstTime ? 10 + (Q.stars === 3 ? 5 : 0) : 3;
     Q.xp += bonus; gain(bonus, 'lesson');
     confetti(Q.stars === 3 ? 70 : 35);
@@ -788,7 +795,7 @@ function profileMd() {
     : `- 레벨: Lv.${li.L} · ${S.xp} XP\n- 연속 학습: ${curStreak()}일 (최고 ${S.best || 0}일)\n- 완료 레슨: ${LESSONS.filter(isDone).length}/${LESSONS.length}\n\n## 월드별 (실력 진단 · 진도)\n`;
   UNITS.forEach(u => {
     const st = unitStats(u);
-    s += `- [${u.tier === 2 ? (en ? 'Stage 2' : '2단계') : (en ? 'Stage 1' : '1단계')}] ${u.title}: ${skillName(S.skill[u.id])} · ${t('lessonsN', { d: st.d, n: st.n })}${isSkipped(u) ? ' · ' + t('skipped') : ''}${S.boss[u.id] != null ? ` · boss ${S.boss[u.id]}%` : ''}\n`;
+    s += `- [${u.track === 'think' ? t('trackThink') : u.tier === 2 ? (en ? 'Stage 2' : '2단계') : (en ? 'Stage 1' : '1단계')}] ${u.title}: ${u.track === 'eng' ? skillName(S.skill[u.id]) + ' · ' : ''}${t('lessonsN', { d: st.d, n: st.n })}${isSkipped(u) ? ' · ' + t('skipped') : ''}${S.boss[u.id] != null ? ` · boss ${S.boss[u.id]}%` : ''}\n`;
   });
   const weak = Object.entries(S.cards).filter(([id, c]) => QBY[id] && c.w > 0).sort((a, b) => (b[1].w - b[1].r * 0.5) - (a[1].w - a[1].r * 0.5)).slice(0, 12);
   s += en ? `\n## Questions I keep missing\n` : `\n## 자주 틀린 문제 (약한 부분)\n`;
@@ -866,12 +873,11 @@ function mergeState(L, R) {
   }
   L.xp = Math.max(L.xp || 0, Math.floor(num(R.xp)));
   L.best = Math.max(L.best || 0, Math.floor(num(R.best)));
-  L.rot = Math.max(L.rot || 0, Math.floor(num(R.rot)));
   L.tour = Math.max(L.tour || 0, num(R.tour));
   const rl = typeof R.lastDay === 'string' && DAY_RE.test(R.lastDay) ? R.lastDay : null;
   ['days', 'fzUsed'].forEach(k => { const r = obj(R[k]); L[k] = L[k] || {}; Object.keys(r).forEach(d => { if (DAY_RE.test(d) && r[d]) L[k][d] = 1; }); });
-  // 얼음 개수는 더 최근에 공부한 기기의 것을 따라요
-  if (rl && (!L.lastDay || rl > L.lastDay)) { L.lastDay = rl; L.streak = Math.floor(num(R.streak)); L.fz = Math.min(FZ_MAX, Math.floor(num(R.fz))); L.fzEarn = Math.min(FZ_EVERY - 1, Math.floor(num(R.fzEarn))); }
+  // 얼음 개수와 과목 차례(rot)는 더 최근에 공부한 기기의 것을 따라요
+  if (rl && (!L.lastDay || rl > L.lastDay)) { L.lastDay = rl; L.streak = Math.floor(num(R.streak)); L.rot = Math.max(0, Math.floor(num(R.rot))); L.fz = Math.min(FZ_MAX, Math.floor(num(R.fz))); L.fzEarn = Math.min(FZ_EVERY - 1, Math.floor(num(R.fzEarn))); }
   else if (rl && rl === L.lastDay) L.streak = Math.max(L.streak || 0, Math.floor(num(R.streak)));
   const rt = obj(R.todayXp);
   if (rt.day === today()) {
@@ -952,7 +958,7 @@ async function acctSubmit(mode) {
 // 월드에 run: true 가 있으면 그 월드의 코드에 실행 버튼이 붙어요. 조각 코드는 pre(앞에 붙일 줄)나 run: false 로.
 const py = { w: null, ready: false, n: 0, t: 0, cb: null };
 function runCode(x, u) {
-  if (!u || !u.run || x.run === false) return '';
+  if (!u || x.run === false || !(u.run || x.run === true)) return '';
   const code = x.t === 'bug' ? x.lines.join('\n') : x.code;
   if (!code || /_{3,}/.test(code) || (x.t && !['mc', 'tf', 'bug'].includes(x.t))) return '';
   return (x.pre ? x.pre + '\n' : '') + code;
