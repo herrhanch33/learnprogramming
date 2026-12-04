@@ -64,5 +64,21 @@ LP.en({
       { q: "You can assume the performance reported in a paper will carry over to your own field data.", ex: "Different data means different performance. Measure it on **your own eval set**." }
     ],
     mission: "Summarize one paper you read in four lines (problem / method / result / limits) and keep it in your notes."
+  },
+  m4l5: {
+    title: "Your first six papers, in order",
+    learn: [
+      { h: "Easy ones first: systems papers", b: "To begin, choose papers with little math that explain **why it was built this way**.\n0) Keshav, **How to Read a Paper** (2007). The method itself. The three passes in the earlier lesson come from here\n1) Quigley et al., **ROS: an open-source Robot Operating System** (2009). The short paper that introduced ROS. Look for: **the five design goals** and their reasons\n2) Macenski et al., **Robot Operating System 2: Design, architecture, and uses in the wild** (Science Robotics, 2022). Look for: **why ROS 1 wasn't enough** (security, real time, unreliable networks, fleets of robots)\nSearch for the title and you'll find a public PDF." },
+      { h: "Three that touch your work", b: "3) Redmon et al., **You Only Look Once: Unified, Real-Time Object Detection** (CVPR 2016). The first YOLO paper. Look for: the two figures and the **speed versus accuracy** table\n4) Welch & Bishop, **An Introduction to the Kalman Filter** (UNC technical report TR 95-041). Look for: the picture of the two steps, **predict → correct**. You can skip the equations the first time\n5) Zhang, **A Flexible New Technique for Camera Calibration** (IEEE TPAMI, 2000). Calibrating a camera from a few photos of a checkerboard. It's the basis of the OpenCV calibration functions\nEach connects to lessons in this app: AI vision, the intuition of the Kalman filter, camera calibration." },
+      { h: "One a week, first pass only", b: "This pace is enough.\n• **One paper** a week, at first **only the first pass (a 5–10 minute skim)**\n• Then a **four-line summary**: problem, method, result, limits\n• Look up **only three** unknown words. If you chase all of them, it never ends\n• Take only the one you liked to the second pass (about an hour)\nSix weeks makes six papers.", tip: "Not following the equations is normal. Researchers skip them on a first read too. If you can answer 'what was this paper trying to solve', you've read it." }
+    ],
+    quiz: [
+      { q: "Which is a suitable first paper for someone new to reading papers?", o: ["A systems paper with little math that explains why it was built this way", "The most recently published paper", "The paper with the most equations", "The longest paper"], ex: "A text that gives the **reasons** for a design can be followed with little background." },
+      { q: "Which question do you hold on to while reading the ROS 2 paper?", o: ["Why wasn't ROS 1 enough", "How many authors are there", "How many references are there", "Which font is used"], ex: "Security, real time, unreliable networks, fleets of robots. **What it set out to fix** is the backbone of the paper." },
+      { q: "Which paper proposed calibrating a camera from photos of a checkerboard?", o: ["Zhang, A Flexible New Technique for Camera Calibration (2000)", "Redmon et al., You Only Look Once (2016)", "Quigley et al., ROS (2009)", "Keshav, How to Read a Paper (2007)"], ex: "OpenCV's camera calibration is based on this method." },
+      { q: "If you don't understand every equation in a paper, you haven't read it.", ex: "The goal of the first pass is **what was solved and how it turned out**. Come back for the equations when you need them." },
+      { q: "What's the order of a week with one paper?", lines: ["Skim it in a 5–10 minute first pass", "Write a four-line summary", "Look up three unknown words", "If you liked it, go on to the second pass"], ex: "**Skim → summary → three words → (if you want) depth.** Finishing small is what keeps you going." }
+    ],
+    mission: "Find the ROS (2009) paper, skim it for 10 minutes as a first pass, and write down the design goals you remember."
   }
 });

@@ -312,3 +312,26 @@ body.en #app{word-break:normal}
 pre.code.out{white-space:pre-wrap;word-break:break-word;border-left:5px solid var(--ok);max-height:40vh;overflow:auto}
 pre.code.out.bad{border-left-color:var(--warn)}
 pre.code.out::before{content:'>>>';display:block;opacity:.45;font-size:12px;margin-bottom:4px}
+
+/* ---- 지도 · 내 경로 · 면접 연습 ---- */
+.card.calm{background:color-mix(in srgb,var(--ok) 9%,var(--surface));border-color:color-mix(in srgb,var(--ok) 30%,var(--line));font-size:15px;line-height:1.6}
+.pathcard{display:block;width:100%;text-align:left}
+.pathcard .bar{display:block;height:10px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:10px 0 6px}
+.pathcard .bar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .5s}
+.pathcard .m{display:block;font-size:13.5px;color:var(--ink2)}
+.topic .tt{font-family:var(--font-d);font-weight:400;font-size:18px}
+.topic .can{margin:6px 0 4px;font-size:15px;line-height:1.5}
+.topic.sure{opacity:.72}
+.seg.rate{margin-top:10px}
+.seg.rate button{font-size:14px;padding:10px 4px;min-height:44px}
+.topic .links{gap:0 14px;margin-top:6px;flex-wrap:wrap}
+.topic .links .link{font-size:14.5px}
+.topic .finds{margin-top:8px}
+.ivq{font-size:20px;line-height:1.45}
+.ivtext{width:100%;min-height:120px;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:4px}
+.pts{margin:8px 0 0;padding-left:20px;text-align:left}
+.pts li{margin:6px 0;line-height:1.5}
+div.hit{cursor:default}
+.seg button small{font-size:11px}
+
+pre.code.wrap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
