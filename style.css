@@ -305,7 +305,8 @@ body.en #app{word-break:normal}
 .note{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;scroll-margin-top:8px}
 .note h4{font-family:var(--font-d);font-weight:400;font-size:19px;margin:0 0 8px}
 .note[data-focus]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
-.sheet textarea.runcode{font-family:var(--font-m);font-size:16px;line-height:1.5;min-height:190px;background:var(--codebg);color:var(--codeink);border-color:#3a4150;white-space:pre;overflow:auto;tab-size:4;resize:vertical}
+textarea.codein{width:100%;box-sizing:border-box;margin:12px 0 4px;padding:12px;border:2px solid #3a4150;border-radius:14px}
+.lcard textarea.runcode,.sheet textarea.runcode{font-family:var(--font-m);font-size:16px;line-height:1.5;min-height:190px;background:var(--codebg);color:var(--codeink);border-color:#3a4150;white-space:pre;overflow:auto;tab-size:4;resize:vertical}
 .runrow{display:flex;gap:8px;align-items:stretch;margin-top:8px}
 .runrow .btn3d{flex:1;margin:0}
 .runrow .ghost{flex:none;width:54px;margin:0;font-size:24px;line-height:1;padding:0;font-family:system-ui,sans-serif}

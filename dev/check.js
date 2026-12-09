@@ -50,6 +50,11 @@ for (const u of LP.units) {
           else if (new Set(q.lines).size !== q.lines.length) errs.push(`${where}: 같은 줄이 있어요`);
           break;
         case 'type': if (!Array.isArray(q.a) || !q.a.length || !q.a.every(str)) errs.push(`${where}: a는 문자열 배열`); break;
+        case 'code':
+          // 코드 쓰기: code(시작 코드), sol(정답 예시), tests([식, 기대값] 쌍). 실제로 도는지는 dev/pycheck.js 가 봐요.
+          if (!str(q.code) || !str(q.sol)) errs.push(`${where}: code(시작 코드)와 sol(정답) 필요`);
+          if (!Array.isArray(q.tests) || !q.tests.length || !q.tests.every(x => Array.isArray(x) && x.length === 2 && x.every(str))) errs.push(`${where}: tests는 [식, 기대값] 쌍의 배열`);
+          break;
         default: errs.push(`${where}: 모르는 형식`);
       }
     });
@@ -74,7 +79,7 @@ for (const u of LP.units) {
     l.learn.forEach((c, i) => { const t = (tl.learn || [])[i] || {}; ['h', 'b', 'tip', 'code'].forEach(f => chk(`카드${i}.${f}`, t[f] != null ? t[f] : c[f])); });
     l.quiz.forEach((q, i) => {
       const t = (tl.quiz || [])[i] || {};
-      ['q', 'ex', 'code'].forEach(f => chk(`문제${i}.${f}`, t[f] != null ? t[f] : q[f]));
+      ['q', 'ex', 'code', 'sol'].forEach(f => chk(`문제${i}.${f}`, t[f] != null ? t[f] : q[f]));
       const o = t.o || q.o; if (o) { if (t.o && t.o.length !== q.o.length) errs.push(`${w} 문제${i}: 보기 수가 달라요`); o.forEach((x, j) => chk(`문제${i}.o${j}`, x)); }
       const ln = t.lines || q.lines; if (ln) { if (t.lines && t.lines.length !== q.lines.length) errs.push(`${w} 문제${i}: 줄 수가 달라요`);
         if (t.lines && q.t === 'order' && new Set(t.lines).size !== t.lines.length) errs.push(`${w} 문제${i}: 같은 줄이 있어요`);

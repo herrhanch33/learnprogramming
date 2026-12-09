@@ -13,7 +13,8 @@ LP.en({
       { q: "How do you add one line at the end of a log file?", ex: "`\"a\"` = append. What was there stays, and you write at the end." },
       { q: "What does this print?", ex: "`strip()` removes the newline, and `split(\"=\")` gives `[\"temp\", \"95 WARN\"]`. Slot 1 is `95 WARN`." },
       { q: "If an error happens inside a `with open(...) as f:` block, the file is still closed.", ex: "True. That's why `with` is safer than calling `f.close()` yourself." },
-      { q: "What does `json.load(f)` return?", o: ["A Python dict or list", "The JSON text as a string", "The open file object itself", "A list of (key, value) tuples"], ex: "A JSON `{}` becomes a dict and `[]` becomes a list, so you can use `data[\"limit_c\"]` right away." }
+      { q: "What does `json.load(f)` return?", o: ["A Python dict or list", "The JSON text as a string", "The open file object itself", "A list of (key, value) tuples"], ex: "A JSON `{}` becomes a dict and `[]` becomes a list, so you can use `data[\"limit_c\"]` right away." },
+      { q: "Write it: take a log file path and return how many lines contain `ERROR`. Read it line by line with `with open`. (The checker creates `test.log` and `empty.log` for you.)", code: "def count_errors(path):\n    n = 0\n    # read it line by line with: with open(...) as f:\n    return n\n", ex: "The file closes by itself when you leave `with`. `for line in f` reads one line at a time, so even big logs use little memory." }
     ],
     mission: "Write it without AI: a 10-line script that reads a log file line by line and prints how many lines contain `ERROR`."
   },
@@ -29,7 +30,8 @@ LP.en({
       { q: "What does this print?", o: ["no key, then done", "only done", "only no key", "Nothing, it ends with an error"], ex: "The key is missing, so `KeyError` → `no key`. `finally` always runs, so `done` is printed too." },
       { q: "`except: pass` is a good, safe way to handle errors.", ex: "It only **hides** the error. The clue you need to find the cause disappears." },
       { q: "How do you raise an exception for a bad input?", ex: "In Python it's `raise`. (`throw` is the word in C++, Java and JavaScript.)" },
-      { q: "What happens with this code when the file is missing?", o: ["NameError on the last line: no rows", "except catches it and it prints 0", "You see FileNotFoundError", "It warns and carries on with an empty list"], ex: "The real cause (`FileNotFoundError`) was swallowed by `pass`, and **a different error appears on a different line**. That's how swallowing moves you away from the cause." }
+      { q: "What happens with this code when the file is missing?", o: ["NameError on the last line: no rows", "except catches it and it prints 0", "You see FileNotFoundError", "It warns and carries on with an empty list"], ex: "The real cause (`FileNotFoundError`) was swallowed by `pass`, and **a different error appears on a different line**. That's how swallowing moves you away from the cause." },
+      { q: "Write it: convert the text to a float and return it, but if it isn't a number, catch **only `ValueError`** and return `None`.", ex: "A bare `except:` also swallows other bugs, like typos. Make a habit of catching **only** the exception you expect, by name." }
     ],
     mission: "Find an `except:` or `except Exception:` in your code or in AI-written code and write down what it does inside: handle, log, or swallow."
   },
@@ -45,7 +47,8 @@ LP.en({
       { q: "With `level=logging.WARNING`, what is shown?", o: ["Only WARNING and above", "Exactly WARNING, nothing else", "WARNING and everything below it", "Every level except DEBUG"], ex: "Only the configured level **and above**. INFO and DEBUG are filtered out." },
       { q: "How do you record the traceback too, inside an `except` block?", ex: "`log.exception` logs at ERROR level with the message and the **traceback**." },
       { q: "If log files pile up with no size limit, the disk of an embedded board can fill up.", ex: "It's a common field fault. Limit the size (rotate) and delete old files." },
-      { q: "Which log message is the most useful?", ex: "It has to say **what failed, on which device, with which value**, so you can narrow the cause from the log alone." }
+      { q: "Which log message is the most useful?", ex: "It has to say **what failed, on which device, with which value**, so you can narrow the cause from the log alone." },
+      { q: "Write it: if the temperature is 80 or above, log `log.warning(\"temp high: %s\", t)`, otherwise `log.info(\"temp ok: %s\", t)`. (`log` comes from outside; the checker passes in a fake logger that just records.)", ex: "With levels you can filter to `WARNING` and above in the field. Taking the logger **as an argument** lets a test pass in a fake one (dependency injection)." }
     ],
     mission: "Pick three `print` calls in one of your scripts and change them to `log.info` / `log.warning` / `log.error` at the right level."
   },
@@ -61,7 +64,8 @@ LP.en({
       { q: "How do you get the output as a string instead of bytes?", ex: "Without `text=True`, `stdout` is bytes like `b\"...\"`." },
       { q: "With `check=True`, what happens when the command fails?", o: ["CalledProcessError is raised", "Only returncode becomes non-zero", "It prints stderr and carries on", "It runs the same command once more"], ex: "It turns a failure **into an exception**, so you can't skip it by forgetting to check." },
       { q: "It's safe to put user input into an f-string and run it with `shell=True`.", ex: "If the input contains `;` or `&&`, **another command runs too**. Pass a list." },
-      { q: "With `timeout=5`, what happens when the command isn't done in 5 seconds?", o: ["The process is killed and TimeoutExpired is raised", "It prints a warning and keeps waiting", "It leaves the process running and returns None", "It quietly finishes with returncode -1"], ex: "Without a timeout, one stuck command holds up the whole script." }
+      { q: "With `timeout=5`, what happens when the command isn't done in 5 seconds?", o: ["The process is killed and TimeoutExpired is raised", "It prints a warning and keeps waiting", "It leaves the process running and returns None", "It quietly finishes with returncode -1"], ex: "Without a timeout, one stuck command holds up the whole script." },
+      { q: "Write it: from ping output (what `subprocess.run([\"ping\", ...]).stdout` gives you), pull out the **packet loss (%)** as a number. Return `None` if there's no loss line.", code: "def loss_percent(output):\n    for line in output.splitlines():\n        # find the line with 'packet loss' and take the number before %\n        pass\n    return None\n", ex: "Command output is just text: split into lines (`splitlines`), split on commas, and `float()` the part before `%`. A regex such as `re.search(r\"([\\d.]+)% packet loss\", line)` works too." }
     ],
     mission: "Write it without AI: a function that runs `ping -c 1` with `subprocess.run` and prints 'reachable / not reachable' from the returncode. Add a timeout."
   },
@@ -77,7 +81,8 @@ LP.en({
       { q: "What is the value of `args.limit`?", o: ["80.0", "None", "\"a.log\"", "It raises an error"], ex: "`--limit` wasn't given, so it's the **default**, 80.0." },
       { q: "An exit code of 0 means failure.", ex: "**0 = success**. A non-zero number means failure." },
       { q: "What's the order of a script skeleton?", lines: ["Read the arguments (argparse)", "Set up logging", "Do the work (inside try)", "Return the exit code"], ex: "**Arguments → logging → work → exit code**. In this order a failure is still recorded, and the caller learns the result." },
-      { q: "How do you receive `--limit` as a real number?", ex: "Without `type=float` it arrives as the **string** `\"75\"`." }
+      { q: "How do you receive `--limit` as a real number?", ex: "Without `type=float` it arrives as the **string** `\"75\"`." },
+      { q: "Write it: complete `parse(argv)` with `argparse`: a required positional `logfile` and `--limit` (an int, default 80).", code: "import argparse\n\ndef parse(argv):\n    p = argparse.ArgumentParser()\n    # add the two arguments\n    return p.parse_args(argv)\n", ex: "Without `type=int` you get the text `'90'`. Taking `argv` as a parameter lets you test it without a command line (in real use: `parse(sys.argv[1:])`)." }
     ],
     mission: "Start from an empty file and write it without AI: a script that takes a log file as an argument and returns exit code 1 if there are ERROR lines, 0 if there are none."
   }

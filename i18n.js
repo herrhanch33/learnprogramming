@@ -71,6 +71,7 @@ const I18N = {
     lockedLesson: '🔒 앞 레슨을 먼저 끝내요', lockedBoss: '🔒 모든 레슨을 끝내면 열려요',
     concept: '개념 {i} / {n}', startQuiz: '퀴즈 시작 ✏️', easier: '🤖 더 쉽게 설명해줘',
     qMc: '고르기', qFill: '빈칸 채우기', qTf: 'O / X', qOrder: '순서 맞추기', qBug: '버그 찾기', qType: '직접 입력', qCode: '코드 읽기',
+    qWrite: '코드 쓰기', codeCheck: '채점', codeGive: '정답 코드 보기 (틀린 것으로 기록돼요)', codeNotYet: '아직 통과하지 못한 테스트가 있어요. ✗ 줄을 보고 고쳐서 다시 채점해보세요.', codeSolT: '정답 코드 예시', codeHint: '코드를 완성하고 채점을 누르세요. ▶ 로 먼저 실행해봐도 돼요.',
     orderEmpty: '아래에서 순서대로 눌러 쌓아요', typeHere: '답 입력', idk: '모르겠어요',
     right: '정답!', rightXp: '정답! +{n} XP', wrong: '아쉬워요', answerIs: '정답: {a}', lineN: '{n}번 줄', again: '이 문제는 끝에서 한 번 더 나와요.',
     correctOrder: '정답 순서', askAi: '🤖 AI에게 물어보기', retry: '다시 도전', combo: '🔥 콤보 {n}',
@@ -179,6 +180,7 @@ const I18N = {
     lockedLesson: '🔒 Finish the previous lesson first', lockedBoss: '🔒 Finish every lesson to unlock',
     concept: 'Concept {i} / {n}', startQuiz: 'Start quiz ✏️', easier: '🤖 Explain it more simply',
     qMc: 'Multiple choice', qFill: 'Fill the blank', qTf: 'True / False', qOrder: 'Put in order', qBug: 'Find the bug', qType: 'Type the answer', qCode: 'Read the code',
+    qWrite: 'Write code', codeCheck: 'Check', codeGive: 'Show the solution (counts as wrong)', codeNotYet: 'Some tests are not passing yet. Read the ✗ lines, fix the code and check again.', codeSolT: 'Example solution', codeHint: 'Complete the function and tap Check. You can try it with ▶ first.',
     orderEmpty: 'Tap the lines below in the right order', typeHere: 'Your answer', idk: "I don't know",
     right: 'Correct!', rightXp: 'Correct! +{n} XP', wrong: 'Not quite', answerIs: 'Answer: {a}', lineN: 'Line {n}', again: "You'll see this one again at the end.",
     correctOrder: 'Correct order', askAi: '🤖 Ask AI', retry: 'Retry', combo: '🔥 Combo {n}',
@@ -248,7 +250,7 @@ function applyLang() {
       (tl.learn || []).forEach((c, i) => { if (l.learn[i] && c) pick(l.learn[i], c, ['h', 'b', 'tip', 'code']); });
       (tl.quiz || []).forEach((q, i) => {
         const Q = l.quiz[i]; if (!Q || !q) return;
-        pick(Q, q, ['q', 'o', 'ex', 'code', 'lines']);
+        pick(Q, q, ['q', 'o', 'ex', 'code', 'lines', 'sol']);
         if (Q.t === 'type' && Array.isArray(q.a)) Q.a = q.a;
       });
     });
