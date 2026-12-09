@@ -9,11 +9,11 @@ LP.en({
       { h: "What's special about ROS 2", b: "The successor to ROS 1. It communicates over **DDS**, so nodes find each other without a master.\nReleases (distros) have names: Humble, Jazzy and so on (alphabetical).\n**Workspace**: put packages in `ros2_ws/src/` and build them.", tip: "Every terminal needs `source /opt/ros/<distro>/setup.bash` for ros2 commands to work. That's the culprit behind 'ros2: command not found'!" }
     ],
     quiz: [
-      { q: "What best describes ROS?", o: ["Middleware and tools that let robot programs communicate", "An operating system like Windows", "A robot hardware brand", "A programming language"], ex: "It's called an OS, but it's really **middleware + tools**." },
+      { q: "What best describes ROS?", o: ["Middleware and tools that let robot programs talk", "A robot operating system like Windows or Ubuntu", "A hardware brand that makes arms and wheels", "A programming language made just for robots"], ex: "It's called an OS, but it's really **middleware + tools**." },
       { q: "In ROS, what's the unit for 'a program that does one job'?", o: ["Node", "Topic", "Package", "Launch"], ex: "A **node** is the unit you run." },
-      { q: "You see `ros2: command not found`. What do you do first?", o: ["source the ROS setup.bash", "Format the computer", "Reinstall Python", "Replug the camera"], ex: "Load the environment with something like `source /opt/ros/humble/setup.bash`." },
+      { q: "You see `ros2: command not found`. What do you do first?", o: ["source the ROS setup.bash", "Reinstall ROS from scratch", "Upgrade Python to the newest", "Run it once more with sudo"], ex: "Load the environment with something like `source /opt/ros/humble/setup.bash`." },
       { q: "Splitting ROS 2 nodes into small functions makes reuse and debugging easier.", ex: "You can keep the camera node and swap only the detector node." },
-      { q: "Which folder structure holds and builds ROS 2 packages?", o: ["A workspace (ros2_ws/src)", "The desktop", "/tmp", "Downloads"], ex: "Usually `~/ros2_ws/src/your_packages`." }
+      { q: "Which folder structure holds and builds ROS 2 packages?", o: ["A workspace (ros2_ws/src)", "Your home folder (~/ directly)", "The system folder (/opt/ros)", "The temp folder (/tmp)"], ex: "Usually `~/ros2_ws/src/your_packages`." }
     ],
     mission: "Find your company's ROS workspace and list the package names in `src/`."
   },
@@ -29,7 +29,7 @@ LP.en({
       { q: "A topic can have only one subscriber.", ex: "Many nodes can subscribe to the same topic **at the same time**." },
       { q: "Which kind of communication suits continuous data like camera images?", o: ["Topic", "Service", "Parameter", "Email"], ex: "Continuous stream = **topic**." },
       { q: "What characterizes topic communication?", o: ["Send and done, no reply", "Every request gets a reply", "Can only send once", "Saved only to files"], ex: "**One-way**." },
-      { q: "The camera node publishes `/image_raw` but the detector receives nothing. What's most worth checking?", o: ["That topic names match exactly and QoS is compatible", "Monitor brightness", "Keyboard language", "Git branch"], ex: "Name typos, namespaces and **QoS mismatches** are the big three." }
+      { q: "The camera node publishes `/image_raw` but the detector receives nothing. What's most worth checking?", o: ["That topic names match exactly and QoS is compatible", "Whether the camera resolution is too high", "Whether the detector uses the right Python version", "Whether both nodes live in the same folder"], ex: "Name typos, namespaces and **QoS mismatches** are the big three." }
     ],
     mission: "List the running topics with `ros2 topic list`. If there's an image topic, check its FPS with `ros2 topic hz <topic>`!"
   },
@@ -43,7 +43,7 @@ LP.en({
     quiz: [
       { q: "The standard message type for camera images?", ex: "**sensor_msgs** holds the sensor-related messages." },
       { q: "Which type sends 'forward 0.5 m/s, turn 0.2 rad/s' to a robot?", ex: "**Twist** = linear + angular velocity." },
-      { q: "What does `frame_id` in a message header tell you?", o: ["Which coordinate frame the data is in", "Message size", "The sender's name", "Number of topics"], ex: "It's the key link to TF." },
+      { q: "What does `frame_id` in a message header tell you?", o: ["Which coordinate frame the data is in", "The name of the node that sent it", "The sequence number of the message", "The topic the message goes to"], ex: "It's the key link to TF." },
       { q: "Which command shows a message type's structure? (ros2 interface ___ type_name)", ex: "`ros2 interface show sensor_msgs/msg/Image`." },
       { q: "If publisher and subscriber use different message types, they're converted automatically.", ex: "Different types **don't connect**." }
     ],
@@ -73,9 +73,9 @@ LP.en({
       { h: "Running it: init → spin → shutdown", b: "`spin` means 'stay awake and handle callbacks as they come'." }
     ],
     quiz: [
-      { q: "How often does `self.create_timer(0.5, self.tick)` call tick?", o: ["Every 0.5 s (2 Hz)", "Every 5 s", "0.5 times per second", "Just once"], ex: "A 0.5 s period = **twice a second**." },
+      { q: "How often does `self.create_timer(0.5, self.tick)` call tick?", o: ["Every 0.5 s (2 Hz)", "Every 5 s (0.2 Hz)", "0.5 times per second", "Just once, at start-up"], ex: "A 0.5 s period = **twice a second**." },
       { q: "What's the function called that runs automatically when a message arrives at a subscriber?", o: ["Callback", "Constructor", "Main function", "spin"], ex: "'**Call me back** when it arrives.'" },
-      { q: "What does `rclpy.spin(node)` do?", o: ["Keeps the node alive and handles callbacks", "Rotates the node", "Shuts the node down", "Sends one message"], ex: "Without spin, the node **ends immediately**." },
+      { q: "What does `rclpy.spin(node)` do?", o: ["Keeps the node alive and handles callbacks", "Runs the node once and exits right away", "Creates the node again in a new thread", "Fires the timer exactly once"], ex: "Without spin, the node **ends immediately**." },
       { q: "Put the steps for running a node in order.", ex: "**init → create node → spin → shutdown**." },
       { q: "No message gets published. Which line is the problem?", ex: "`publish` is never **called**. It should be `self.pub.publish(msg)`." }
     ],

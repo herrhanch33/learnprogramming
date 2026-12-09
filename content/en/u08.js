@@ -13,7 +13,7 @@ LP.en({
       { q: "The core idea of machine learning?", o: ["It finds the rules from data by itself", "People write every rule by hand", "It searches the internet", "It moves robot arms"], ex: "**Learning from data**." },
       { q: "A robot applying a trained model to camera images to find people is…", o: ["inference", "training", "labeling", "calibration"], ex: "**Using** a model you already have = inference." },
       { q: "Deep learning is a kind of machine learning.", ex: "It's machine learning with neural networks stacked deep." },
-      { q: "Common file extensions for trained models?", o: ["`.pt`, `.onnx`", "`.mp3`", "`.docx`", "`.html`"], ex: "PyTorch uses `.pt`, `.onnx` works across frameworks, and NVIDIA-optimized ones are `.engine` (TensorRT)." }
+      { q: "Common file extensions for trained models?", o: ["`.pt`, `.onnx`", "`.py`, `.ipynb`", "`.csv`, `.json`", "`.jpg`, `.png`"], ex: "PyTorch uses `.pt`, `.onnx` works across frameworks, and NVIDIA-optimized ones are `.engine` (TensorRT)." }
     ],
     mission: "Look for `.pt`, `.onnx` or `.engine` files in your work code or servers. Which models are in use?"
   },
@@ -41,8 +41,8 @@ LP.en({
       { h: "Learning rate and epochs", b: "**Learning rate**: the size of each step. Too big and you jump over the valley; too small and it's painfully slow.\n**Epoch**: one full pass over all the data.\n**Batch**: the chunk of data seen at once.", code: "for epoch in range(10):\n    for images, labels in loader:     # one batch at a time\n        pred = model(images)\n        loss = loss_fn(pred, labels)\n        loss.backward()      # compute gradients\n        optimizer.step()     # update weights\n        optimizer.zero_grad()" }
     ],
     quiz: [
-      { q: "The goal of training?", o: ["Minimize the loss", "Maximize the loss", "Delete data", "Make the model bigger"], ex: "**Reduce** how wrong it is." },
-      { q: "What happens if the learning rate is too large?", o: ["It overshoots the minimum and the loss jumps around or diverges", "It learns too slowly", "Nothing changes", "The GPU turns off"], ex: "The steps are so big it **jumps over the valley**." },
+      { q: "The goal of training?", o: ["Minimize the loss", "Maximize the loss", "Memorize every training example", "Add more model parameters"], ex: "**Reduce** how wrong it is." },
+      { q: "What happens if the learning rate is too large?", o: ["It overshoots and the loss jumps or diverges", "It learns too slowly and takes ages", "The loss gets stuck and never moves", "Overfitting disappears on its own"], ex: "The steps are so big it **jumps over the valley**." },
       { q: "What's one full pass over all the training data called?", o: ["Epoch", "Batch", "Layer", "Pixel"], ex: "10 epochs = seeing all the data **10 times**." },
       { q: "Gradient descent nudges the weights in the direction that lowers the loss.", ex: "One step **opposite to the gradient**." },
       { q: "Put one PyTorch training step in order.", ex: "**Predict → compute loss → compute gradients → update weights**." }
@@ -59,7 +59,7 @@ LP.en({
     quiz: [
       { q: "Train accuracy 99%, test accuracy 60%. What's going on?", o: ["Overfitting", "Underfitting", "A perfect model", "No shortage of data"], ex: "It just **memorized** the training data." },
       { q: "Which data is used only for the final evaluation?", o: ["Test", "Train", "Validation", "Any"], ex: "Test is **used once at the end**. Look at it often and you start fitting to it." },
-      { q: "Which is **NOT** a way to reduce overfitting?", o: ["Mixing training data into the test set", "Data augmentation", "More data", "Early stopping"], ex: "Mixing them causes **data leakage**: the score only looks better." },
+      { q: "Which is **NOT** a way to reduce overfitting?", o: ["Mixing training data into the test set", "Data augmentation (flips, brightness)", "Collecting more data", "Early stopping"], ex: "Mixing them causes **data leakage**: the score only looks better." },
       { q: "During training, train loss keeps dropping but val loss starts rising. That means…", o: ["Overfitting has started", "Training is going well", "There's no data", "The GPU is broken"], ex: "Stopping right here is **early stopping**." },
       { q: "Growing a dataset by flipping images or changing brightness is called data augmentation.", ex: "**Augmentation** makes the model robust to varied conditions." }
     ],
@@ -77,7 +77,7 @@ LP.en({
       { q: "Which function turns several class scores into probabilities that sum to 1?", o: ["Softmax", "ReLU", "Sigmoid only", "Loss"], ex: "**Softmax**, used on classification outputs." },
       { q: "With w=[2, 1], x=[3, 4], b=1, what's the weighted sum?", ex: "2×3 + 1×4 + 1 = **11**" },
       { q: "Stacking many layers without activation functions still learns complex patterns well.", ex: "Without nonlinear activations, it's equivalent to **a single linear transformation**." },
-      { q: "In a '125B-parameter model', what are the parameters?", o: ["The learned weight and bias numbers", "The number of input images", "The number of GPUs", "Lines of code"], ex: "125 billion **numbers**, set by training." }
+      { q: "In a '125B-parameter model', what are the parameters?", o: ["The learned weight and bias numbers", "The number of training images and sentences", "The number of GPU cores it runs on", "The number of functions and lines in the code"], ex: "125 billion **numbers**, set by training." }
     ],
     mission: "Compute by hand the output of a ReLU neuron with w=[0.5, -1], x=[2, 3], b=0.5."
   },
@@ -89,10 +89,10 @@ LP.en({
       { h: "Famous models", b: "**ResNet**: the trick for stacking very deep (skip connections). The classic classifier.\n**YOLO**: a real-time detector that finds objects in one look. Popular on robots!\n**Pretrained + fine-tuning**: take a model trained on big data and train it a bit more on yours. Good results with little data.", tip: "Non-CNN architectures like the **Vision Transformer (ViT)** are common now too. Still, CNN concepts are the foundation." }
     ],
     quiz: [
-      { q: "In a CNN, what's the small matrix that slides over the image looking for patterns?", o: ["Filter (kernel)", "Label", "Batch", "Epoch"], ex: "For example, a 3×3 filter." },
-      { q: "What do a CNN's **early (shallow)** layers mostly detect?", o: ["Simple patterns like lines and edges", "Whole human faces", "Object names", "The meaning of sentences"], ex: "They stack from simple to complex." },
+      { q: "In a CNN, what's the small matrix that slides over the image looking for patterns?", o: ["Filter (kernel)", "Mini-batch", "Label map", "Pooling layer"], ex: "For example, a 3×3 filter." },
+      { q: "What do a CNN's **early (shallow)** layers mostly detect?", o: ["Simple patterns like lines and edges", "Whole shapes such as faces", "The names and classes of objects", "The meaning of the whole scene"], ex: "They stack from simple to complex." },
       { q: "Which model family is famous for real-time object detection?", ex: "**You Only Look Once**." },
-      { q: "Training a model pretrained on big data a bit more on your company's data is…", o: ["fine-tuning", "overfitting", "labeling", "inference"], ex: "The classic form of **transfer learning**." },
+      { q: "Training a model pretrained on big data a bit more on your company's data is…", o: ["fine-tuning", "data augmentation", "labeling", "inference"], ex: "The classic form of **transfer learning**." },
       { q: "Pooling is used to shrink feature maps.", ex: "For example, 2×2 max pooling halves the width and height." }
     ],
     mission: "Find the name of the vision model your company uses (YOLOv8, RT-DETR, etc.) and sum up its architecture in one line."

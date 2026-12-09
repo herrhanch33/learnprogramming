@@ -9,7 +9,7 @@ LP.en({
       { h: "Shapes you'll see in ROS 2", b: "ROS 2 C++ code is full of `shared_ptr`. `SharedPtr` is an alias for `std::shared_ptr<...>`.", tip: "If new code calls `new`/`delete` directly, be suspicious." }
     ],
     quiz: [
-      { q: "The core idea of RAII?", o: ["Tie resources to objects so they're freed automatically at scope exit", "Make every variable global", "Compute memory by hand", "Never use exceptions"], ex: "It relies on destructors running **automatically**." },
+      { q: "The core idea of RAII?", o: ["Tie resources to objects so they're freed at scope exit", "Keep every resource global and free them all at once", "Free everything you new with a matching delete", "Manage cleanup with error codes instead of exceptions"], ex: "It relies on destructors running **automatically**." },
       { q: "This function leaks memory. Which line is the problem?", ex: "An early `return` skips the `delete`. With `auto f = std::make_unique<Frame>(640, 480);` it's cleaned up on every exit path." },
       { q: "Best fit for a resource with exactly one owner?", o: ["std::unique_ptr", "std::shared_ptr", "Raw pointer + delete", "Global variable"], ex: "A **unique_ptr** can't be copied; hand it over with `std::move`." },
       { q: "A `shared_ptr` frees the object when the last shared_ptr pointing to it goes away.", ex: "It's freed when the reference count hits 0." },
@@ -28,7 +28,7 @@ LP.en({
       { q: "Best parameter type for a function that only reads a big image?", ex: "**No copy, plus a promise not to modify it.**" },
       { q: "After `std::move(f)`, you can keep using f as before.", ex: "A moved-from f **may be empty**. Don't use it until you assign a new value." },
       { q: "Which line fails to compile?", ex: "It was received as a const reference but the code **tries to modify** it, so the compiler stops it. That's a good thing!" },
-      { q: "In `double maxTemp() const;`, what does the trailing const mean?", o: ["The function doesn't modify the object's members", "The return value can't change", "It can only be called once", "The arguments are constants"], ex: "It becomes a read-only function you can call even on const objects." },
+      { q: "In `double maxTemp() const;`, what does the trailing const mean?", o: ["The function doesn't modify the object's members", "The value it returns can't be modified", "The function is evaluated at compile time", "All of its arguments must be constants"], ex: "It becomes a read-only function you can call even on const objects." },
       { q: "To hand over a big object you won't use again without copying: `std::___(obj)`.", ex: "A **move** hands over the internal memory." }
     ],
     mission: "Find a function in your work C++ code that takes a big object (image, vector) by value, and decide whether it could take a const reference."
@@ -43,9 +43,9 @@ LP.en({
     quiz: [
       { q: "Two threads ++ the same counter without a lock, and the result is sometimes wrong. What's this bug called?", o: ["Data race", "Memory leak", "QoS mismatch", "Overfitting"], ex: "They read-add-write at the same time and **overwrite each other**." },
       { q: "With `lock_guard`, the mutex is released automatically even if you return early.", ex: "It's RAII: **the destructor unlocks** at scope exit." },
-      { q: "Thread A locks m1 then m2; thread B locks m2 then m1. What can happen?", o: ["Deadlock", "Memory leak", "It gets faster", "Nothing"], ex: "Each waits for the other's key. Lock **in the same order**." },
+      { q: "Thread A locks m1 then m2; thread B locks m2 then m1. What can happen?", o: ["Deadlock", "Memory leak", "Data race", "Stack overflow"], ex: "Each waits for the other's key. Lock **in the same order**." },
       { q: "This code sometimes stores strange values. Which line is the problem because it lacks a lock?", ex: "The reader must lock **the same mutex** too. Locking only the writer isn't safe." },
-      { q: "What should you avoid while holding a lock?", o: ["Slow work like file writes or network calls", "Copying one variable", "Adding integers", "Comparing pointers"], ex: "Other threads end up **waiting a long time**. Copy what you need and release the lock." }
+      { q: "What should you avoid while holding a lock?", o: ["Slow work like file writes or network calls", "Reading and copying one shared variable", "Incrementing a shared counter", "Popping one item off a shared queue"], ex: "Other threads end up **waiting a long time**. Copy what you need and release the lock." }
     ],
     mission: "Search your work code for `std::mutex` or `lock_guard` and write one line on what each lock protects."
   },
@@ -57,7 +57,7 @@ LP.en({
       { h: "Debug and Release", b: "**Debug** (`-O0 -g`): slow, but you can step through it in a debugger.\n**Release** (`-O2`/`-O3`): optimized and fast. Measure field performance in Release.\n`colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release`\nFor weird memory bugs, build with `-fsanitize=address` to get the exact location." }
     ],
     quiz: [
-      { q: "You get `undefined reference to Thermal::start()`. What kind of error is it?", o: ["Link error (implementation not found)", "Syntax error", "Runtime crash", "QoS error"], ex: "The declaration exists but **the implementation** wasn't linked. Check whether thermal.cpp is in the build." },
+      { q: "You get `undefined reference to Thermal::start()`. What kind of error is it?", o: ["Link error (implementation not found)", "Syntax error (compile step)", "Runtime crash (while running)", "Header error (include not found)"], ex: "The declaration exists but **the implementation** wasn't linked. Check whether thermal.cpp is in the build." },
       { q: "When a build prints 50 lines of errors, fixing the bottom one first is fastest.", ex: "Start with **the first error**. The rest are usually fallout." },
       { q: "Link OpenCV into your executable: `___(capture PRIVATE ${OpenCV_LIBS})`", ex: "`find_package` finds it; `target_link_libraries` **links** it." },
       { q: "Which build should you use to measure field performance (FPS)?", o: ["Release", "Debug", "Doesn't matter", "Sanitizer build"], ex: "Debug has optimizations off and can be several times slower." },

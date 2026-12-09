@@ -41,9 +41,9 @@ LP.en({
       { h: "Permissions", b: "`rwxr-x---` in `ls -l` is read/write/execute for owner/group/others.\nIf you can't open a device file (`/dev/video0`, `/dev/ttyUSB0`), it's often permissions. Add the user to the `video` or `dialout` group.\nFixing everything with `sudo` is a risky habit." }
     ],
     quiz: [
-      { q: "Recording suddenly stopped. What's best to check first?", o: ["Disk space with df -h", "ping 8.8.8.8", "uname -a", "history"], ex: "Recordings, logs and bag files filling the disk is very common." },
+      { q: "Recording suddenly stopped. What's best to check first?", o: ["Disk space with df -h", "Internet with ping 8.8.8.8", "Kernel version with uname -a", "Past commands with history"], ex: "Recordings, logs and bag files filling the disk is very common." },
       { q: "`kill -9` gives the program a chance to clean up (close files, etc.).", ex: "SIGKILL ends it **immediately**. The plain `kill` (SIGTERM) is the one that allows cleanup." },
-      { q: "Opening `/dev/ttyUSB0` (a serial device) gives Permission denied. The right fix?", o: ["Add the user to the dialout group", "Run everything with sudo", "chmod 777 the device", "Just reboot"], ex: "Serial devices usually belong to the `dialout` group. `sudo usermod -aG dialout user`, then log in again." },
+      { q: "Opening `/dev/ttyUSB0` (a serial device) gives Permission denied. The right fix?", o: ["Add the user to the dialout group", "Run every command with sudo from now on", "chmod 777 the device file", "Move the USB to another port and reboot"], ex: "Serial devices usually belong to the `dialout` group. `sudo usermod -aG dialout user`, then log in again." },
       { q: "Human-readable disk usage per folder: `___ -sh /data/*`", ex: "**d**isk **u**sage. `df` shows free space for the whole disk." },
       { q: "In `-rwxr-x---`, what can the group do?", o: ["Read + execute", "Read + write + execute", "Nothing", "Write only"], ex: "rwx (owner) r-x (group) --- (others)." }
     ],
@@ -61,7 +61,7 @@ LP.en({
       { q: "Show listening TCP ports and their programs: `___ -tlnp`", ex: "`ss` (formerly `netstat`). -t TCP, -l listening, -n numeric, -p process." },
       { q: "From the office, you can connect straight to a robot's private IP behind an LTE router.", ex: "Private IPs are only visible inside that network. You need a **VPN** or port forwarding." },
       { q: "'I can't SSH into the robot': check in order, from the bottom layer up", lines: ["Does the robot have an IP (ip a)", "Ping the gateway on the same network", "Ping the robot's IP", "Is port 22 open (nc -zv)"], ex: "Address → route → the other end → the port." },
-      { q: "What's a typical symptom of a firewall (ufw/iptables) blocking you?", o: ["Ping works but one port times out", "No IP address", "Disk full", "CPU at 100%"], ex: "The device is alive, but **just that port** is blocked." }
+      { q: "What's a typical symptom of a firewall (ufw/iptables) blocking you?", o: ["Ping works but one port times out", "Nothing pings and there's no IP", "Names don't resolve but IPs work", "It connects, but at half the speed"], ex: "The device is alive, but **just that port** is blocked." }
     ],
     mission: "Draw your site's network (robot → router → LTE → server) and label each box with its IP range and where NAT happens."
   },
@@ -73,10 +73,10 @@ LP.en({
       { h: "Three things to watch on robots", b: "1) **Devices**: pass cameras with `--device /dev/video0`.\n2) **Networking**: for ROS 2, `--network host` is usually easiest.\n3) **Data**: files inside a container vanish when it's removed. Save recordings and logs outside with `-v /data:/data`.", tip: "ARM boards like Jetson or Qualcomm need **arm64** images. An image built on a PC (amd64) won't run as-is." }
     ],
     quiz: [
-      { q: "Which describes images and containers correctly?", o: ["An image is the blueprint; a container is it running", "They're the same thing", "You build images from containers", "An image is a running process"], ex: "Like a class and an object." },
+      { q: "Which describes images and containers correctly?", o: ["An image is the blueprint; a container is it running", "A container is the blueprint; an image is it running", "They're two names for the same thing", "An image is a folder that groups containers"], ex: "Like a class and an object." },
       { q: "Recordings saved inside a container survive when the container is deleted.", ex: "Unless you store them outside with a volume (`-v`), **they go with it**." },
       { q: "Pass a USB camera into a container: `docker run --___ /dev/video0 capture`", ex: "`--device` passes a device file through." },
-      { q: "An image built on a PC (amd64) fails on a Qualcomm board with 'exec format error'. Why?", o: ["Different CPU architecture (needs arm64)", "Out of memory", "Network issue", "Disk permissions"], ex: "Build an **arm64** image, for example with `docker buildx`." },
+      { q: "An image built on a PC (amd64) fails on a Qualcomm board with 'exec format error'. Why?", o: ["Different CPU architecture (needs arm64)", "The board ran out of memory (OOM)", "The network dropped while pulling", "The binary has no execute permission"], ex: "Build an **arm64** image, for example with `docker buildx`." },
       { q: "Which command lists running containers?", ex: "Add `-a` to include stopped ones." }
     ],
     mission: "In your homelab, run any image (`hello-world` or `python:3.12`), mount a folder with `-v`, and check that files survive outside."

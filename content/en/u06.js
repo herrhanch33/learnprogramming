@@ -10,9 +10,9 @@ LP.en({
     ],
     quiz: [
       { q: "Which of these is an **actuator**?", o: ["Wheel motor", "Camera", "IMU", "Lidar"], ex: "Parts that create motion are actuators. The rest are sensors." },
-      { q: "Finding people in camera images belongs to which stage?", o: ["Perception (Sense)", "Control (Act)", "Planning (Plan)", "Charging"], ex: "Seeing and understanding is **perception**." },
+      { q: "Finding people in camera images belongs to which stage?", o: ["Perception (Sense)", "Control (Act)", "Planning (Plan)", "Localization (Map)"], ex: "Seeing and understanding is **perception**." },
       { q: "How many degrees of freedom does a drone moving freely in the air have?", ex: "3 translations (x, y, z) + 3 rotations (roll, pitch, yaw) = **6**." },
-      { q: "Which sensor measures how far a motor has turned?", o: ["Encoder", "Lidar", "Microphone", "GPS"], ex: "Wheel encoders estimate **how far it has traveled**." },
+      { q: "Which sensor measures how far a motor has turned?", o: ["Encoder", "Lidar", "IMU", "GPS receiver"], ex: "Wheel encoders estimate **how far it has traveled**." },
       { q: "Robot software can be thought of in Sense, Plan and Act stages.", ex: "In ROS 2, nodes are often split along these stages too." }
     ],
     mission: "List every sensor and actuator on a robot (or product) at your company."
@@ -25,7 +25,7 @@ LP.en({
       { h: "Sensor fusion", b: "Every sensor has strengths and weaknesses. Combining several so they cover each other's weak spots is **sensor fusion**.\nExample: encoders (accurate short-term) + IMU (accurate rotation) + camera (position correction)", tip: "**Timestamps** matter for sensor data. If the times don't line up, you can't combine them." }
     ],
     quiz: [
-      { q: "Which sensor gives a **distance value** for every pixel?", o: ["Depth camera", "Regular RGB camera", "Microphone", "Encoder"], ex: "RGB gives only color; a depth camera adds **distance**." },
+      { q: "Which sensor gives a **distance value** for every pixel?", o: ["Depth camera", "Regular RGB camera", "IMU (inertial sensor)", "Wheel encoder"], ex: "RGB gives only color; a depth camera adds **distance**." },
       { q: "What does a lidar mainly output?", o: ["A point cloud", "Color photos", "Sound files", "Text"], ex: "A collection of (x, y, z) points = a **point cloud**." },
       { q: "Which sensor tells whether the robot is tilted and how fast it's turning?", o: ["IMU", "Camera", "Lidar", "Encoder"], ex: "**IMU** = accelerometer + gyro." },
       { q: "What do you call combining several sensors for a more accurate estimate?", o: ["Sensor fusion", "Sensor calibration", "Sensor reset", "Sensor compression"], ex: "**Sensor fusion**. The Kalman filter is the classic tool." },
@@ -59,7 +59,7 @@ LP.en({
     quiz: [
       { q: "What frame name does ROS commonly use for the robot body's center?", ex: "**base_link** = the robot body frame." },
       { q: "Order the TF tree from the biggest (fixed world) down.", ex: "World → driving history → robot body → sensor." },
-      { q: "For the robot arm to use an object position found by the camera…", o: ["Transform camera frame → base frame", "Zoom the image", "Raise the FPS", "Use the coordinates as they are"], ex: "The frames differ, so a **transform** is required." },
+      { q: "For the robot arm to use an object position found by the camera…", o: ["Transform camera frame → base frame", "Zoom into the image and detect again", "Raise the FPS to detect more often", "Use the camera coordinates as they are"], ex: "The frames differ, so a **transform** is required." },
       { q: "The odom frame can slowly accumulate error over time.", ex: "Wheel slip and such cause **drift**. The map frame corrects it." },
       { q: "Which ROS 2 library manages transforms between frames?", ex: "**tf2** (transform 2)." }
     ],
@@ -76,7 +76,7 @@ LP.en({
       { q: "In PID, the **error** is…", o: ["target − current", "current × 2", "target + current", "speed / time"], ex: "How much it **falls short or overshoots**." },
       { q: "A robot keeps oscillating around the target. What do you suspect first?", o: ["Kp is too large", "Kp is too small", "Camera resolution", "Battery color"], ex: "A large P **overreacts**, overshooting back and forth. Raising D also helps." },
       { q: "Which PID term acts as 'brake if it's changing too fast'?", o: ["D (derivative)", "P (proportional)", "I (integral)", "None"], ex: "**D** reacts to the rate of change." },
-      { q: "What two things does SLAM do at once?", o: ["Build a map and find its own position", "Charge and clean", "Record and play back", "Compile and run"], ex: "**Localization + Mapping**." },
+      { q: "What two things does SLAM do at once?", o: ["Build a map and find its own position", "Avoid obstacles and control speed", "Take pictures and recognise objects", "Plan a path and drive the motors"], ex: "**Localization + Mapping**." },
       { q: "Driving for a long time on wheel odometry alone accumulates more and more error.", ex: "Small errors like slipping **accumulate (drift)**, so cameras and lidar correct it." }
     ],
     mission: "Search your work code for `Kp`, `pid` and `odom`. Where are they used?"

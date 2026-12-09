@@ -13,7 +13,7 @@ LP.en({
       { q: "How do you search for timeout ignoring upper and lower case?", ex: "`-i` = ignore case. It also matches Timeout and TIMEOUT." },
       { q: "`>` appends to the end of the file's existing content.", ex: "`>` **overwrites**. Appending is `>>`." },
       { q: "What is the number of the error output (stderr)?", ex: "0 = input (stdin), 1 = normal output (stdout), **2** = error output (stderr). Hence `2>`." },
-      { q: "What does `grep ERROR app.log | sort | uniq -c | sort -nr | head -5` show?", o: ["The 5 most frequent error lines, with counts", "The 5 most recent error lines", "5 lines without errors", "The first 5 lines of the file"], ex: "`uniq -c` counts identical lines and `sort -nr` orders them **most frequent first**. You see at a glance which error is the most common." }
+      { q: "What does `grep ERROR app.log | sort | uniq -c | sort -nr | head -5` show?", o: ["The 5 most frequent error lines, with counts", "The 5 most recent error lines", "The first 5 lines that aren't errors", "5 error lines in alphabetical order"], ex: "`uniq -c` counts identical lines and `sort -nr` orders them **most frequent first**. You see at a glance which error is the most common." }
     ],
     mission: "Pick one log on a robot or your home server and find the 3 most common errors with `grep -i error | sort | uniq -c | sort -nr | head`."
   },
@@ -44,7 +44,7 @@ LP.en({
       { q: "What goes into `authorized_keys` on the remote machine?", o: ["The public key", "The private key", "The password", "The IP address"], ex: "Only the **public key**. The private key never leaves your PC." },
       { q: "It's fine to share your private key with teammates.", ex: "Whoever holds your private key can **log in as you**. Each person uses their own key." },
       { q: "How do you connect port 8080 on your PC to port 80 on the robot?", ex: "`-L` = local forward. `-R` goes the other way (a port on the remote side comes to you)." },
-      { q: "A robot is behind NAT, so you can't connect to it directly from outside. What fits best?", o: ["A reverse tunnel or VPN, where the robot opens the connection outward", "Ping the robot's IP more often", "Make the password longer", "Change the robot's port from 22 to 23"], ex: "NAT only accepts connections going **from inside to outside**. So the robot has to open the connection first." },
+      { q: "A robot is behind NAT, so you can't connect to it directly from outside. What fits best?", o: ["A reverse tunnel or VPN where the robot connects outward", "Open port 22 on the router and forward it to the robot", "Get the robot a fixed public IP and connect directly", "Move the robot's ssh port from 22 to 2222"], ex: "NAT only accepts connections going **from inside to outside**. So the robot has to open the connection first." },
       { q: "In ssh config, which option makes the connection go through a middle server?", ex: "`ProxyJump gateway` = go in through gateway. On the command line: `ssh -J gateway robot1`." }
     ],
     mission: "Add one machine you often connect to as a `Host` in `~/.ssh/config` and check that the short name works."
@@ -59,9 +59,9 @@ LP.en({
     quiz: [
       { q: "A process is alive but hung and does no work. What catches that?", o: ["A watchdog (WatchdogSec)", "Restart=on-failure alone", "chmod +x", "ssh-keygen"], ex: "A hung program hasn't 'failed', so Restart doesn't see it. You need a watchdog that notices **the signal stopping**." },
       { q: "With only `Restart=on-failure`, a hung program gets restarted too.", ex: "It hasn't died, so to systemd it looks **healthy**. You need a watchdog." },
-      { q: "When does heartbeat monitoring raise an alarm?", o: ["When no signal arrives for a set time", "Every time a signal arrives", "Only when the robot sends an error", "Once a day at a fixed time"], ex: "A robot that's off can't send an error either. **Silence** is the signal." },
+      { q: "When does heartbeat monitoring raise an alarm?", o: ["When no signal arrives for a set time", "When signals arrive more often than usual", "Only when the robot sends an error message", "Once a day at a fixed time"], ex: "A robot that's off can't send an error either. **Silence** is the signal." },
       { q: "How do you make systemd restart the service if no 'alive' signal arrives within 30 seconds?", ex: "`RestartSec` is the **wait between restarts**." },
-      { q: "A service keeps dying right at startup. What does systemd do by default?", o: ["It stops restarting after several failures in a short time", "It keeps restarting forever", "It reboots the machine", "It deletes the unit file"], ex: "The default is **5 times within 10 seconds**. After that it leaves the service in the failed state for a person to look at." }
+      { q: "A service keeps dying right at startup. What does systemd do by default?", o: ["It stops restarting after several quick failures", "It keeps restarting until it succeeds, even without Restart=", "It reboots the whole machine after three failures", "It disables the failing service"], ex: "The default is **5 times within 10 seconds**. After that it leaves the service in the failed state for a person to look at." }
     ],
     mission: "Pick one service you run and write three lines: who notices, and how, when it crashes / when it hangs / when the whole machine goes off."
   },
@@ -74,7 +74,7 @@ LP.en({
     ],
     quiz: [
       { q: "A service on a faraway robot has died. What's the order?", lines: ["Connect over ssh", "Check state and restart count with systemctl status", "Read the log right before it died with journalctl", "Fix the cause and restart the service", "Watch the log for a while to confirm"], ex: "**Look → read → fix → confirm**. Restarting first destroys the clues." },
-      { q: "Why is it a bad idea to restart the moment you log in?", o: ["The state and clues from the moment it died can be lost", "A restart always fails", "The ssh connection drops", "The disk gets erased"], ex: "'I restarted it and it runs' means **the cause is still unknown**. The same fault comes back." },
+      { q: "Why is it a bad idea to restart the moment you log in?", o: ["The state and clues from the moment it died can be lost", "A restart resets the configuration files", "ssh drops during the restart and you can't get back in", "You may only restart with the customer's permission"], ex: "'I restarted it and it runs' means **the cause is still unknown**. The same fault comes back." },
       { q: "How do you see the free space on the disk?", ex: "`df -h` = disk free. `-h` prints human-readable units (GB)." },
       { q: "The last log line is `No space left on device`. What does it mean?", o: ["The disk is full", "Memory is short", "The network is down", "The CPU overheated"], ex: "The **disk** is full. Old logs or recordings are often the culprit." },
       { q: "How do you follow a service's new log lines live?", ex: "`-f` = follow. `-n 50` is the last 50 lines, `-k` the kernel log, `-b` this boot." }

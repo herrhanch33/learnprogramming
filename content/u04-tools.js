@@ -27,10 +27,10 @@ LP.unit({
         { h: "경로 때문에 생기는 에러", b: "`FileNotFoundError`의 대부분은 **실행한 위치**가 달라서 상대 경로가 어긋난 거예요.\n코드에서 모델 파일, 캘리브레이션 파일을 읽을 때 자주 만나요.", code: "# 실행 위치에 따라 결과가 달라질 수 있음\nopen(\"config/camera.yaml\")\n\n# 확인하는 법\nimport os\nprint(os.getcwd())   # 지금 위치" }
       ],
       quiz: [
-        { t: "mc", q: "다음 중 **절대 경로**는?", o: ["`/home/me/data.txt`", "`data.txt`", "`../data.txt`", "`./data.txt`"], a: 0, ex: "**`/`로 시작**하면 절대 경로예요." },
+        { t: "mc", q: "다음 중 **절대 경로**는?", o: ["`/home/me/data.txt`", "`../me/data.txt`", "`./home/me/data.txt`", "`~me/../data.txt`"], a: 0, ex: "**`/`로 시작**하면 절대 경로예요." },
         { t: "mc", q: "`~`가 뜻하는 것은?", o: ["내 홈 폴더", "루트 폴더", "현재 폴더", "휴지통"], a: 0, ex: "`~` = `/home/사용자이름`." },
         { t: "mc", q: "`/home/me/ws/src`에서 `cd ../..` 하면 어디로 갈까요?", o: ["`/home/me`", "`/home`", "`/home/me/ws`", "`/`"], a: 0, ex: "src → ws → me. 두 단계 위." },
-        { t: "mc", q: "같은 코드가 어떤 폴더에서 실행하면 되고, 다른 폴더에선 `FileNotFoundError`. 가장 큰 원인은?", o: ["상대 경로가 실행 위치 기준이라서", "Python 버전이 달라서", "파일이 지워져서", "인터넷이 끊겨서"], a: 0, ex: "상대 경로는 **현재 작업 폴더** 기준이에요." },
+        { t: "mc", q: "같은 코드가 어떤 폴더에서 실행하면 되고, 다른 폴더에선 `FileNotFoundError`. 가장 큰 원인은?", o: ["상대 경로가 실행 위치 기준이라서", "폴더마다 Python 버전이 달라서", "파일 권한이 읽기 전용이라서", "파일 이름에 공백이 있어서"], a: 0, ex: "상대 경로는 **현재 작업 폴더** 기준이에요." },
         { t: "tf", q: "`.`은 현재 폴더, `..`은 상위 폴더를 뜻한다.", a: true, ex: "`./run.sh`는 '현재 폴더의 run.sh 실행'이에요." }
       ],
       mission: "회사 코드에서 파일을 여는 부분(`open(`, `imread(`, `.yaml`)을 찾아 절대 경로인지 상대 경로인지 확인해보세요."
@@ -46,7 +46,7 @@ LP.unit({
         { t: "order", q: "수정한 코드를 GitHub에 올리는 순서는?", lines: ["git add main.py", "git commit -m \"FPS 수정\"", "git push"], ex: "**add → commit → push**." },
         { t: "type", q: "지금 무엇이 바뀌었는지 상태를 보는 git 명령어는? (git ___)", a: ["git status", "status"], ex: "`git status`는 아무리 자주 써도 괜찮아요." },
         { t: "mc", q: "다른 사람이 올린 최신 코드를 받아오는 명령어는?", o: ["`git pull`", "`git push`", "`git commit`", "`git add`"], a: 0, ex: "pull = 당겨오기, push = 밀어 올리기." },
-        { t: "mc", q: "브랜치(branch)를 쓰는 가장 큰 이유는?", o: ["main을 건드리지 않고 따로 작업하려고", "파일 크기를 줄이려고", "코드를 빠르게 실행하려고", "인터넷 없이 쓰려고"], a: 0, ex: "실험은 브랜치에서, 검증 후 PR로 합쳐요." },
+        { t: "mc", q: "브랜치(branch)를 쓰는 가장 큰 이유는?", o: ["main을 건드리지 않고 따로 작업하려고", "저장소의 전체 파일 크기를 줄이려고", "커밋을 서버에 더 빨리 올리려고", "인터넷 없이도 커밋할 수 있으려고"], a: 0, ex: "실험은 브랜치에서, 검증 후 PR로 합쳐요." },
         { t: "tf", q: "`git commit`만 하면 GitHub에도 자동으로 올라간다.", a: false, ex: "commit은 **내 컴퓨터에만** 저장. 올리려면 `git push`." }
       ],
       mission: "회사 저장소에서 `git log --oneline -10`으로 최근 커밋 10개를 읽어보세요. 팀이 어떤 작업을 하는지 보여요."
@@ -60,8 +60,8 @@ LP.unit({
       ],
       quiz: [
         { t: "mc", q: "패키지를 설치하는 명령어는?", o: ["`pip install 이름`", "`import 이름`", "`git install 이름`", "`cd 이름`"], a: 0, ex: "설치는 **터미널에서 pip**, 사용은 **코드에서 import**." },
-        { t: "mc", q: "`import numpy as np`에서 `as np`의 의미는?", o: ["numpy를 np라는 짧은 이름으로 부르겠다", "numpy를 설치한다", "np 버전을 쓴다", "numpy를 지운다"], a: 0, ex: "별명(alias). 다들 `np`, `cv2`, `plt`처럼 써요." },
-        { t: "mc", q: "가상환경(venv)을 쓰는 이유는?", o: ["프로젝트마다 패키지와 버전을 분리하려고", "코드를 더 빠르게 하려고", "GPU를 쓰려고", "인터넷을 막으려고"], a: 0, ex: "A 프로젝트는 numpy 1.x, B는 2.x... 충돌 방지!" },
+        { t: "mc", q: "`import numpy as np`에서 `as np`의 의미는?", o: ["numpy를 np라는 짧은 이름으로 부르겠다", "numpy 대신 np 패키지를 설치한다", "numpy의 np 버전을 골라 쓴다", "numpy 안의 np 함수만 가져온다"], a: 0, ex: "별명(alias). 다들 `np`, `cv2`, `plt`처럼 써요." },
+        { t: "mc", q: "가상환경(venv)을 쓰는 이유는?", o: ["프로젝트마다 패키지와 버전을 분리하려고", "같은 코드를 더 빠르게 실행하려고", "GPU 드라이버를 자동으로 설치하려고", "인터넷 없이도 pip을 쓸 수 있으려고"], a: 0, ex: "A 프로젝트는 numpy 1.x, B는 2.x... 충돌 방지!" },
         { t: "type", q: "requirements.txt에 적힌 패키지를 한 번에 설치하는 명령어는? (pip install -r ___)", a: ["pip install -r requirements.txt", "requirements.txt"], ex: "`-r`은 '파일에서 읽기(read)'." },
         { t: "tf", q: "`ModuleNotFoundError`는 가상환경을 활성화하지 않아서 생길 수도 있다.", a: true, ex: "패키지는 가상환경 안에 설치했는데, 밖에서 실행하면 못 찾아요." }
       ],

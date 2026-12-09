@@ -11,11 +11,12 @@ LP.unit({
         { h: "pathlib 과 JSON", b: "`Path` 는 경로를 다루는 도구예요. `/` 로 이어 붙이고, `.exists()` 로 있는지 보고, `.glob(\"*.log\")` 로 찾아요.\n설정 파일은 흔히 **JSON** 이에요. `json.load(f)` 는 파일의 글자를 **딕셔너리/리스트**로 바꿔줘요. 반대는 `json.dump(data, f)`.", code: "import json\nfrom pathlib import Path\n\ncfg = Path(\"config.json\")\ncfg.write_text('{\"robot\": \"r1\", \"limit_c\": 80}')\n\nwith open(cfg) as f:\n    data = json.load(f)      # 글자 → 딕셔너리\nprint(data[\"limit_c\"] + 5)", run: true }
       ],
       quiz: [
-        { t: "mc", q: "이미 있는 파일을 `open(path, \"w\")` 로 열면?", o: ["있던 내용이 지워지고 새로 써진다", "끝에 이어서 써진다", "읽기만 할 수 있다", "항상 에러가 난다"], a: 0, ex: "`\"w\"` 는 **덮어쓰기**예요. 이어 쓰려면 `\"a\"`." },
+        { t: "mc", q: "이미 있는 파일을 `open(path, \"w\")` 로 열면?", o: ["있던 내용이 지워지고 새로 써진다", "있던 내용 끝에 이어서 써진다", "파일이 이미 있어서 FileExistsError", "읽기와 쓰기를 둘 다 할 수 있다"], a: 0, ex: "`\"w\"` 는 **덮어쓰기**예요. 이어 쓰려면 `\"a\"`." },
         { t: "fill", q: "로그 파일 끝에 한 줄을 덧붙이려면?", code: "with open(\"run.log\", ___) as f:\n    f.write(\"started\\n\")", o: ["\"a\"", "\"w\"", "\"r\"", "\"x\""], a: 0, ex: "`\"a\"` = append. 있던 내용은 그대로 두고 끝에 써요." },
         { t: "mc", q: "출력은?", code: "line = \"temp=95 WARN\\n\"\nprint(line.strip().split(\"=\")[1])", o: ["95 WARN", "95", "temp", "WARN"], a: 0, ex: "`strip()` 이 줄바꿈을 떼고, `split(\"=\")` 가 `[\"temp\", \"95 WARN\"]` 을 만들어요. 1번 칸은 `95 WARN`." },
         { t: "tf", q: "`with open(...) as f:` 블록 안에서 에러가 나도 파일은 닫힌다.", a: true, ex: "맞아요. 그래서 `f.close()` 를 직접 부르는 것보다 `with` 가 안전해요." },
-        { t: "mc", q: "`json.load(f)` 가 돌려주는 것은?", o: ["Python 딕셔너리나 리스트", "항상 문자열 하나", "파일 경로", "바이트 수"], a: 0, ex: "JSON의 `{}` 는 딕셔너리, `[]` 는 리스트가 돼요. 그래서 `data[\"limit_c\"]` 처럼 바로 꺼내 써요." }
+        { t: "mc", q: "`json.load(f)` 가 돌려주는 것은?", o: ["Python 딕셔너리나 리스트", "JSON 글자 그대로의 문자열", "열린 파일 객체 그 자체", "키와 값의 튜플 목록"], a: 0, ex: "JSON의 `{}` 는 딕셔너리, `[]` 는 리스트가 돼요. 그래서 `data[\"limit_c\"]` 처럼 바로 꺼내 써요." },
+        { t: "code", q: "직접 써보세요: 로그 파일 경로를 받아 `ERROR` 가 든 줄이 몇 개인지 돌려주세요. `with open` 으로 한 줄씩 읽어요. (채점할 때 `test.log`, `empty.log` 파일을 만들어 넣어요)", code: "def count_errors(path):\n    n = 0\n    # with open(...) as f: 로 한 줄씩 읽으세요\n    return n\n", tests: [["count_errors('test.log')", "2"], ["count_errors('empty.log')", "0"]], sol: "def count_errors(path):\n    n = 0\n    with open(path) as f:\n        for line in f:\n            if \"ERROR\" in line:\n                n += 1\n    return n", setup: "from pathlib import Path as __P\n__P('test.log').write_text('boot ok\\nERROR cam0 timeout\\ntemp=41\\nERROR disk full\\n')\n__P('empty.log').write_text('')", ex: "`with` 를 벗어나면 파일이 저절로 닫혀요. `for line in f` 는 한 줄씩이라 큰 로그도 메모리를 조금만 써요." }
       ],
       mission: "AI 없이 써보세요: 로그 파일을 한 줄씩 읽어서 `ERROR` 가 든 줄의 개수를 출력하는 10줄짜리 스크립트."
     },
@@ -31,7 +32,8 @@ LP.unit({
         { t: "mc", q: "출력은?", code: "try:\n    x = {\"a\": 1}[\"b\"]\nexcept KeyError:\n    print(\"no key\")\nfinally:\n    print(\"done\")", o: ["no key 다음에 done", "done 만", "no key 만", "아무것도 안 나오고 에러로 끝난다"], a: 0, ex: "없는 키라 `KeyError` → `no key`. `finally` 는 항상 실행되니 `done` 도 나와요." },
         { t: "tf", q: "`except: pass` 는 에러를 안전하게 처리하는 좋은 방법이다.", a: false, ex: "에러를 **숨길** 뿐이에요. 원인을 찾을 단서가 사라져요." },
         { t: "fill", q: "잘못된 입력이면 예외를 일으키려면?", code: "if v < 0:\n    ___ ValueError(\"negative speed\")", o: ["raise", "return", "except", "throw"], a: 0, ex: "Python은 `raise`. (`throw` 는 C++, Java, JavaScript의 낱말이에요.)" },
-        { t: "mc", q: "파일이 없을 때 이 코드는 어떻게 되나요?", code: "try:\n    rows = open(\"data.csv\").readlines()\nexcept:\n    pass\nprint(len(rows))", o: ["마지막 줄에서 NameError: rows 가 만들어진 적이 없다", "0 을 출력한다", "FileNotFoundError 가 보인다", "아무 일도 없다"], a: 0, ex: "진짜 원인(`FileNotFoundError`)은 `pass` 가 삼켰고, **다른 줄에서 다른 에러**가 나요. 삼키면 이렇게 원인이 멀어져요." }
+        { t: "mc", q: "파일이 없을 때 이 코드는 어떻게 되나요?", code: "try:\n    rows = open(\"data.csv\").readlines()\nexcept:\n    pass\nprint(len(rows))", o: ["마지막 줄에서 NameError (rows가 없음)", "except가 잡아서 0을 출력한다", "FileNotFoundError가 그대로 보인다", "경고만 찍고 빈 리스트로 계속한다"], a: 0, ex: "진짜 원인(`FileNotFoundError`)은 `pass` 가 삼켰고, **다른 줄에서 다른 에러**가 나요. 삼키면 이렇게 원인이 멀어져요." },
+        { t: "code", q: "직접 써보세요: 글자를 실수로 바꿔 돌려주되, 숫자가 아니면 **`ValueError` 만** 잡아서 `None` 을 돌려주세요.", code: "def read_temp(text):\n    return float(text)\n", tests: [["read_temp('41.5')", "41.5"], ["read_temp(' 7 ')", "7.0"], ["read_temp('abc')", "None"], ["read_temp('')", "None"]], sol: "def read_temp(text):\n    try:\n        return float(text)\n    except ValueError:\n        return None", ex: "`except:` 만 쓰면 오타 같은 다른 버그까지 삼켜요. 예상하는 예외 **하나만** 이름으로 잡는 게 습관이 되면 좋아요." }
       ],
       mission: "내 코드나 AI가 쓴 코드에서 `except:` 또는 `except Exception:` 을 찾아, 그 안에서 무엇을 하는지(처리, 기록, 삼킴) 적어보세요."
     },
@@ -44,10 +46,11 @@ LP.unit({
       ],
       quiz: [
         { t: "order", q: "로그 레벨을 낮은 것부터 놓으세요.", lines: ["DEBUG", "INFO", "WARNING", "ERROR"], ex: "**DEBUG < INFO < WARNING < ERROR** (< CRITICAL). 설정한 레벨 이상만 나와요." },
-        { t: "mc", q: "`level=logging.WARNING` 으로 설정하면 무엇이 나오나요?", o: ["WARNING 과 그보다 높은 것만", "모든 레벨", "DEBUG 만", "아무것도 안 나온다"], a: 0, ex: "설정한 레벨 **이상**만 나와요. INFO 와 DEBUG 는 걸러져요." },
-        { t: "mc", q: "`except` 블록에서 traceback 까지 기록하려면?", o: ["log.exception(\"...\")", "log.info(\"...\")", "print(\"error\")", "pass"], a: 0, ex: "`log.exception` 은 ERROR 레벨로 메시지와 **traceback** 을 함께 남겨요." },
+        { t: "mc", q: "`level=logging.WARNING` 으로 설정하면 무엇이 나오나요?", o: ["WARNING 과 그보다 높은 것만", "WARNING 하나만 정확히", "WARNING 과 그보다 낮은 것", "DEBUG 를 뺀 모든 레벨"], a: 0, ex: "설정한 레벨 **이상**만 나와요. INFO 와 DEBUG 는 걸러져요." },
+        { t: "mc", q: "`except` 블록에서 traceback 까지 기록하려면?", o: ["log.exception(\"...\")", "log.error(\"...\", e)", "log.warning(str(e))", "print(\"error:\", e)"], a: 0, ex: "`log.exception` 은 ERROR 레벨로 메시지와 **traceback** 을 함께 남겨요." },
         { t: "tf", q: "로그 파일을 크기 제한 없이 쌓으면 임베디드 보드의 디스크가 찰 수 있다.", a: true, ex: "실제로 흔한 현장 고장이에요. 크기를 제한하고(rotate) 오래된 것은 지워요." },
-        { t: "mc", q: "가장 쓸모 있는 로그 메시지는?", o: ["cam0 read failed: timeout after 2.0 s (retry 3/3)", "error!!", "something went wrong", "here"], a: 0, ex: "**무엇이, 어느 장치에서, 어떤 값으로** 실패했는지 있어야 로그만 보고 원인을 좁혀요." }
+        { t: "mc", q: "가장 쓸모 있는 로그 메시지는?", o: ["cam0 read failed: timeout after 2.0 s (retry 3/3)", "ERROR: something went wrong in the camera module", "camera problem detected, please check the system", "exception occurred while running main loop!!"], a: 0, ex: "**무엇이, 어느 장치에서, 어떤 값으로** 실패했는지 있어야 로그만 보고 원인을 좁혀요." },
+        { t: "code", q: "직접 써보세요: 온도가 80 이상이면 `log.warning(\"temp high: %s\", t)`, 아니면 `log.info(\"temp ok: %s\", t)` 를 남기세요. (`log` 는 밖에서 받아요. 채점할 때는 기록만 하는 가짜 로거가 들어가요)", code: "def check_temp(t, log):\n    print(\"temp\", t)\n", tests: [["run_check(85)", "[('WARNING', 'temp high: 85')]"], ["run_check(40)", "[('INFO', 'temp ok: 40')]"], ["run_check(80)", "[('WARNING', 'temp high: 80')]"]], sol: "def check_temp(t, log):\n    if t >= 80:\n        log.warning(\"temp high: %s\", t)\n    else:\n        log.info(\"temp ok: %s\", t)", setup: "class __FakeLog:\n    def __init__(self):\n        self.lines = []\n    def _add(self, lv, m, a):\n        self.lines.append((lv, m % a if a else m))\n    def debug(self, m, *a): self._add('DEBUG', m, a)\n    def info(self, m, *a): self._add('INFO', m, a)\n    def warning(self, m, *a): self._add('WARNING', m, a)\n    def error(self, m, *a): self._add('ERROR', m, a)\ndef run_check(t):\n    lg = __FakeLog()\n    check_temp(t, lg)\n    return lg.lines", ex: "레벨을 나누면 현장에서 `WARNING` 이상만 걸러 볼 수 있어요. 로거를 **인자로 받으면** 테스트에서 가짜를 넣을 수 있어요 (의존성 주입)." }
       ],
       mission: "내 스크립트 하나에서 `print` 세 개를 골라 알맞은 레벨의 `log.info` / `log.warning` / `log.error` 로 바꿔보세요."
     },
@@ -61,9 +64,10 @@ LP.unit({
       quiz: [
         { t: "mc", q: "`returncode` 가 0 이면?", o: ["명령이 성공했다", "명령이 실패했다", "아직 실행 중이다", "출력이 없다"], a: 0, ex: "리눅스의 약속: **0 = 성공**, 그 밖의 숫자 = 실패." },
         { t: "fill", q: "출력을 바이트가 아닌 문자열로 받으려면?", code: "subprocess.run(cmd, capture_output=True, ___=True)", o: ["text", "shell", "check", "string"], a: 0, ex: "`text=True` 가 없으면 `stdout` 은 `b\"...\"` 바이트예요." },
-        { t: "mc", q: "`check=True` 인데 명령이 실패하면?", o: ["CalledProcessError 예외가 난다", "조용히 None 을 돌려준다", "자동으로 다시 시도한다", "returncode 가 0 이 된다"], a: 0, ex: "실패를 **예외로** 바꿔줘서, 확인을 잊어도 지나치지 않아요." },
+        { t: "mc", q: "`check=True` 인데 명령이 실패하면?", o: ["CalledProcessError 예외가 난다", "returncode만 0이 아닌 값이 된다", "stderr를 출력하고 계속 진행한다", "같은 명령을 한 번 더 실행한다"], a: 0, ex: "실패를 **예외로** 바꿔줘서, 확인을 잊어도 지나치지 않아요." },
         { t: "tf", q: "사용자가 입력한 값을 f-string 으로 넣어 `shell=True` 로 실행해도 안전하다.", a: false, ex: "입력에 `;` 나 `&&` 가 있으면 **다른 명령까지 실행**돼요. 리스트로 주세요." },
-        { t: "mc", q: "`timeout=5` 인데 명령이 5초 안에 안 끝나면?", o: ["프로세스를 죽이고 TimeoutExpired 예외가 난다", "끝날 때까지 계속 기다린다", "returncode 0 으로 끝난다", "Python 이 꺼진다"], a: 0, ex: "timeout 이 없으면 멈춘 명령 하나가 스크립트 전체를 붙잡아요." }
+        { t: "mc", q: "`timeout=5` 인데 명령이 5초 안에 안 끝나면?", o: ["프로세스를 죽이고 TimeoutExpired 예외가 난다", "경고만 찍고 프로세스가 끝날 때까지 계속 기다린다", "프로세스는 그대로 두고 None을 돌려준다", "returncode -1로 예외 없이 조용히 끝난다"], a: 0, ex: "timeout 이 없으면 멈춘 명령 하나가 스크립트 전체를 붙잡아요." },
+        { t: "code", q: "직접 써보세요: `subprocess.run([\"ping\", ...]).stdout` 로 받은 ping 출력에서 **손실률(%)** 을 숫자로 꺼내세요. 손실 줄이 없으면 `None`.", code: "def loss_percent(output):\n    for line in output.splitlines():\n        # 'packet loss' 가 든 줄을 찾아 % 앞의 숫자를 꺼내세요\n        pass\n    return None\n", tests: [["loss_percent('PING 10.0.0.5\\n20 packets transmitted, 19 received, 5% packet loss, time 19027ms')", "5.0"], ["loss_percent('3 packets transmitted, 0 received, 100% packet loss')", "100.0"], ["loss_percent('ping: unknown host')", "None"]], sol: "def loss_percent(output):\n    for line in output.splitlines():\n        if \"packet loss\" in line:\n            for part in line.split(\",\"):\n                if \"packet loss\" in part:\n                    return float(part.strip().split(\"%\")[0])\n    return None", ex: "명령 출력은 그냥 글자예요. 줄로 나누고(`splitlines`), 쉼표로 나누고, `%` 앞을 `float()` 로 바꾸면 돼요. 정규식 `re.search(r\"([\\d.]+)% packet loss\", line)` 도 좋아요." }
       ],
       mission: "AI 없이 써보세요: `subprocess.run` 으로 `ping -c 1` 을 실행하고 returncode 로 '연결됨 / 안 됨'을 출력하는 함수. timeout 도 넣으세요."
     },
@@ -75,11 +79,12 @@ LP.unit({
         { h: "종료 코드로 결과를 알려요", b: "스크립트도 명령이에요. 끝날 때 **0(성공)** 또는 **0이 아닌 수(실패)**를 돌려줘요.\n`sys.exit(main())` 처럼 `main` 이 돌려준 수를 종료 코드로 써요.\n셸의 `&&`, systemd, CI가 모두 이 숫자를 보고 다음 일을 정해요.\n전체 순서: **인자 읽기 → 로그 설정 → 일하기 → 종료 코드**", code: "import sys\n\ndef main():\n    try:\n        run_check()\n    except Exception:\n        log.exception(\"check failed\")\n        return 1\n    return 0\n\nif __name__ == \"__main__\":\n    sys.exit(main())", tip: "이 뼈대 20줄을 외워서 쓸 수 있으면, 면접의 '간단한 스크립트를 써보세요'에서 출발이 편해요." }
       ],
       quiz: [
-        { t: "mc", q: "`if __name__ == \"__main__\":` 을 쓰는 이유는?", o: ["다른 파일이 import 할 때는 main 이 실행되지 않게", "프로그램을 더 빠르게", "변수를 숨기려고", "Python 2 와 맞추려고"], a: 0, ex: "직접 실행할 때만 참이에요. 그래서 함수만 **가져다 테스트**할 수 있어요." },
+        { t: "mc", q: "`if __name__ == \"__main__\":` 을 쓰는 이유는?", o: ["다른 파일이 import 할 때는 main 이 실행되지 않게", "명령줄에서 실행할 때 인자를 받을 수 있게 하려고", "main 안의 변수가 전역 변수로 새지 않게 하려고", "프로그램이 끝날 때 종료 코드를 돌려주게 하려고"], a: 0, ex: "직접 실행할 때만 참이에요. 그래서 함수만 **가져다 테스트**할 수 있어요." },
         { t: "mc", q: "`args.limit` 의 값은?", code: "parser.add_argument(\"logfile\")\nparser.add_argument(\"--limit\", type=float, default=80.0)\nargs = parser.parse_args([\"a.log\"])", o: ["80.0", "None", "\"a.log\"", "에러가 난다"], a: 0, ex: "`--limit` 을 안 줬으니 **default** 인 80.0 이에요." },
         { t: "tf", q: "종료 코드 0 은 실패를 뜻한다.", a: false, ex: "**0 = 성공**. 0이 아닌 수가 실패예요." },
         { t: "order", q: "스크립트 뼈대의 순서는?", lines: ["인자를 읽는다 (argparse)", "로그를 설정한다", "일을 한다 (try 안에서)", "종료 코드를 돌려준다"], ex: "**인자 → 로그 → 일 → 종료 코드**. 이 순서면 실패해도 기록이 남고, 부른 쪽이 결과를 알아요." },
-        { t: "fill", q: "`--limit` 을 실수로 받으려면?", code: "parser.add_argument(\"--limit\", ___=float, default=80.0)", o: ["type", "kind", "as", "cast"], a: 0, ex: "`type=float` 가 없으면 `\"75\"` 라는 **문자열**로 들어와요." }
+        { t: "fill", q: "`--limit` 을 실수로 받으려면?", code: "parser.add_argument(\"--limit\", ___=float, default=80.0)", o: ["type", "kind", "as", "cast"], a: 0, ex: "`type=float` 가 없으면 `\"75\"` 라는 **문자열**로 들어와요." },
+        { t: "code", q: "직접 써보세요: `argparse` 로 로그 파일(필수 위치 인자 `logfile`)과 `--limit`(정수, 기본값 80)을 받는 `parse(argv)` 를 완성하세요.", code: "import argparse\n\ndef parse(argv):\n    p = argparse.ArgumentParser()\n    # 인자 두 개를 추가하세요\n    return p.parse_args(argv)\n", tests: [["parse(['a.log']).logfile", "'a.log'"], ["parse(['a.log']).limit", "80"], ["parse(['a.log', '--limit', '90']).limit", "90"]], sol: "import argparse\n\ndef parse(argv):\n    p = argparse.ArgumentParser()\n    p.add_argument(\"logfile\")\n    p.add_argument(\"--limit\", type=int, default=80)\n    return p.parse_args(argv)", ex: "`type=int` 가 없으면 `'90'` 이라는 글자가 들어와요. `argv` 를 인자로 받으면 테스트에서 명령줄 없이 시험할 수 있어요 (실제로는 `parse(sys.argv[1:])`)." }
       ],
       mission: "빈 파일에서 시작해 AI 없이 써보세요: 인자로 로그 파일을 받고, ERROR 줄이 있으면 종료 코드 1, 없으면 0 을 돌려주는 스크립트."
     }

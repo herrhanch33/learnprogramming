@@ -50,6 +50,11 @@ for (const u of LP.units) {
           else if (new Set(q.lines).size !== q.lines.length) errs.push(`${where}: 같은 줄이 있어요`);
           break;
         case 'type': if (!Array.isArray(q.a) || !q.a.length || !q.a.every(str)) errs.push(`${where}: a는 문자열 배열`); break;
+        case 'code':
+          // 코드 쓰기: code(시작 코드), sol(정답 예시), tests([식, 기대값] 쌍). 실제로 도는지는 dev/pycheck.js 가 봐요.
+          if (!str(q.code) || !str(q.sol)) errs.push(`${where}: code(시작 코드)와 sol(정답) 필요`);
+          if (!Array.isArray(q.tests) || !q.tests.length || !q.tests.every(x => Array.isArray(x) && x.length === 2 && x.every(str))) errs.push(`${where}: tests는 [식, 기대값] 쌍의 배열`);
+          break;
         default: errs.push(`${where}: 모르는 형식`);
       }
     });
@@ -74,7 +79,7 @@ for (const u of LP.units) {
     l.learn.forEach((c, i) => { const t = (tl.learn || [])[i] || {}; ['h', 'b', 'tip', 'code'].forEach(f => chk(`카드${i}.${f}`, t[f] != null ? t[f] : c[f])); });
     l.quiz.forEach((q, i) => {
       const t = (tl.quiz || [])[i] || {};
-      ['q', 'ex', 'code'].forEach(f => chk(`문제${i}.${f}`, t[f] != null ? t[f] : q[f]));
+      ['q', 'ex', 'code', 'sol'].forEach(f => chk(`문제${i}.${f}`, t[f] != null ? t[f] : q[f]));
       const o = t.o || q.o; if (o) { if (t.o && t.o.length !== q.o.length) errs.push(`${w} 문제${i}: 보기 수가 달라요`); o.forEach((x, j) => chk(`문제${i}.o${j}`, x)); }
       const ln = t.lines || q.lines; if (ln) { if (t.lines && t.lines.length !== q.lines.length) errs.push(`${w} 문제${i}: 줄 수가 달라요`);
         if (t.lines && q.t === 'order' && new Set(t.lines).size !== t.lines.length) errs.push(`${w} 문제${i}: 같은 줄이 있어요`);
@@ -85,6 +90,21 @@ for (const u of LP.units) {
     if (left.length) errs.push(`${w}: 한국어가 남았어요 → ${left.join(', ')}`);
   }
 }
+/* ---- 정답이 보기 중 혼자 눈에 띄게 길면 안 돼요 (읽지 않고도 맞힐 수 있어서) ---- */
+// 화면에서 보이는 길이: 한글은 영문자보다 넓어서 1.7로 셈. 정답이 다른 보기보다 30% 넘게 길면 오류.
+const vis = s => [...String(s)].reduce((a, c) => a + (/[가-힣]/.test(c) ? 1.7 : 1), 0);
+const longGiveaway = (o, a) => { const L = o.map(vis); if (L[a] <= 14) return false; return L[a] >= 1.3 * Math.max(...L.filter((_, i) => i !== a)); };
+let nMc = 0, nLong = 0;
+for (const u of LP.units) for (const l of u.lessons) l.quiz.forEach((q, i) => {
+  if (q.t !== 'mc' || !Array.isArray(q.o)) return;
+  const tq = ((LP.tr[l.id] || {}).quiz || [])[i] || {};
+  [['', q.o], ['영어판 ', tq.o]].forEach(([tag, o]) => {
+    if (!o) return;
+    if (longGiveaway(o, q.a)) errs.push(`${tag}${l.id} 문제${i}: 정답 보기만 눈에 띄게 길어요. 오답 보기도 비슷한 길이로 써주세요`);
+  });
+  nMc++; const L = q.o.map(vis); if (L[q.a] > Math.max(...L.filter((_, k) => k !== q.a))) nLong++;
+});
 console.log(`월드 ${LP.units.length}개 · 레슨 ${nL}개 · 문제 ${nQ}개 · 영어판 ${Object.keys(LP.tr).length}항목`);
+console.log(`고르기 문제 ${nMc}개 중 정답이 가장 긴 문제 ${nLong}개 (${Math.round(nLong / nMc * 100)}%, 우연이면 약 25%)`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log('문제 없음 ✓');

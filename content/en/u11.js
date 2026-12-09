@@ -13,7 +13,8 @@ LP.en({
       { q: "Binary search on a sorted list of 1 million items needs roughly how many comparisons?", o: ["About 20", "About 1,000", "About 500,000", "About 1 million"], ex: "2²⁰ ≈ 1 million. Halving each time gives **log₂ n** steps." },
       { q: "Binary search works just as well on an unsorted list.", ex: "You need the guarantee 'bigger than the middle means it's on the right'. **Sorted** is a requirement." },
       { q: "If `seen` is a list, what is the time complexity of this code?", ex: "`in` on a list scans one by one: **O(n)**. Doing that n times gives O(n²). Next lesson, a set brings it down to O(n)." },
-      { q: "Popping from the front of a list with `list.pop(0)` is ___, because every remaining element shifts one slot.", ex: "That's why queues use `collections.deque`: `popleft()` is O(1)." }
+      { q: "Popping from the front of a list with `list.pop(0)` is ___, because every remaining element shifts one slot.", ex: "That's why queues use `collections.deque`: `popleft()` is O(1)." },
+      { q: "Write it: find the index of `target` in a sorted list with **binary search**. Return -1 if it isn't there.", code: "def bsearch(xs, target):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        # equal → mid, smaller → right half, bigger → left half\n        break\n    return -1\n", ex: "Half is thrown away each step, so it's O(log n). Move past mid (`lo = mid + 1`, `hi = mid - 1`), or the loop can run forever." }
     ],
     mission: "Find a loop inside a loop in one of your scripts or in work code, and write down how much slower it gets with 10× more data."
   },
@@ -29,7 +30,8 @@ LP.en({
       { q: "Which line raises an error?", ex: "Lists can change, so they're **unhashable** (TypeError: unhashable type). Use the tuple `(3, 4)`." },
       { q: "Looking up a key in a dict takes about the same time on average even if the dict grows 100×.", ex: "It's a hash table: **O(1)** on average." },
       { q: "You want to count errors by type. What fills the blank?", ex: "`get(key, default)` returns the default when the key is missing. `collections.Counter` works too." },
-      { q: "What's the most natural way to store 'robot ID → last battery reading' for 21 robots?", o: ["dict", "two lists", "set", "one string"], ex: "'Something per something' = **key → value** = dict." }
+      { q: "What's the most natural way to store 'robot ID → last battery reading' for 21 robots?", o: ["dict", "two lists", "set", "one string"], ex: "'Something per something' = **key → value** = dict." },
+      { q: "Write it: return the **first ID that shows up a second time** (None if there isn't one). Remembering what you've seen in a `set` makes it O(n).", ex: "`x in seen` is O(1) for a set. With a list it would scan everything each time: O(n²)." }
     ],
     mission: "Write a 5-line script that counts error types in a log file with `collections.Counter`."
   },
@@ -45,7 +47,8 @@ LP.en({
       { q: "What does it print?", ex: "With maxlen=2, the 5 gets pushed out, leaving [6, 7]. `d[0]` is 6." },
       { q: "Popping from a stack returns the value that was pushed first.", ex: "A stack returns **the last one pushed** (LIFO)." },
       { q: "Push A, B, C onto a stack, then pop three times. In what order do they come out?", ex: "C, the last one in, comes out first." },
-      { q: "Why is `deque.popleft()` better than `list.pop(0)` for a queue?", o: ["It's O(1), so it stays fast with lots of data", "It holds more items", "It sorts automatically", "It creates a thread"], ex: "Removing from the front of a list shifts everything: O(n)." }
+      { q: "Why is `deque.popleft()` better than `list.pop(0)` for a queue?", o: ["It's O(1), so it stays fast with lots of data", "It can hold more items than a list", "It keeps items sorted automatically", "It lets several threads use it at once"], ex: "Removing from the front of a list shifts everything: O(n)." },
+      { q: "Write it: check with a **stack** whether the brackets `()[]{}` are correctly paired.", ex: "Push opening brackets; on a closing one, check it matches the **top** (LIFO). At the end the stack must be empty." }
     ],
     mission: "Write a function that keeps a moving average of the last 10 sensor values using `deque(maxlen=10)`."
   },
@@ -61,7 +64,8 @@ LP.en({
       { q: "BFS uses a ___, while DFS uses a stack (or recursion).", o: ["queue", "hash", "heap", "tree"], ex: "Wide = queue, deep = stack." },
       { q: "Using straight-line distance as the A* heuristic still finds a shortest path.", ex: "Straight-line distance is never longer than the real path (an admissible heuristic)." },
       { q: "This BFS never ends on a graph with cycles. Which line is the problem?", ex: "Without recording visited nodes (`seen`), it keeps adding A→B→A→B… forever. Check `if nxt not in seen:` before appending." },
-      { q: "What does Dijkstra use to pick the next node quickly?", o: ["Priority queue (heapq)", "Stack", "set", "String"], ex: "It pops the cheapest node in O(log n)." }
+      { q: "What does Dijkstra use to pick the next node quickly?", o: ["Priority queue (heapq)", "Stack (list.pop())", "Queue (deque.popleft)", "Set (visited nodes)"], ex: "It pops the cheapest node in O(log n)." },
+      { q: "Write it: on a grid map (`#` is a wall), find the **fewest steps** from start to goal with BFS. Return -1 if it can't be reached.", code: "from collections import deque\n\ndef steps(grid, start, goal):\n    rows, cols = len(grid), len(grid[0])\n    q = deque([(start, 0)])\n    seen = {start}\n    while q:\n        (r, c), d = q.popleft()\n        if (r, c) == goal:\n            return d\n        # add the up/down/left/right neighbours (skip walls and seen cells)\n    return -1\n", ex: "BFS spreads from the nearest cells, so **the first time you reach the goal is the shortest**. Mark cells as seen when you enqueue them so none is added twice." }
     ],
     mission: "Draw 6 waypoints from your site (or home) as a graph on paper and run BFS by hand to find the shortest path."
   }

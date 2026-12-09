@@ -84,6 +84,12 @@ function load() {
 let S = load();
 function store() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 function save() { S.updatedAt = Date.now(); store(); syncSoon(); }
+// 이미 끝낸 레슨에 나중에 들어온 문제(예: 코드 쓰기)는 복습 상자에 넣어서 다음 복습 때 만나게 해요
+(function deckNewQuestions() {
+  let n = 0;
+  LESSONS.forEach(l => { if (S.done[l.id]) l.quiz.forEach(q => { if (!(S.cards[q.id] || {}).b) { addToDeck(q.id); n++; } }); });
+  if (n) store();
+})();
 
 /* ---------- 레벨 ---------- */
 const LV_AT = [0, 50, 120, 220, 350, 520, 740, 1000, 1300, 1650, 2050, 2500, 3000, 3600, 4300, 5100];
@@ -647,7 +653,7 @@ function startCheck() {
   const items = [];
   UNITS.filter(u => u.track === 'eng').forEach(u => {
     const ls = shuffle(u.lessons.slice(Math.floor(u.lessons.length / 3))).slice(0, 2);
-    ls.forEach(l => { const qs = l.quiz.filter(q => q.t !== 'tf'); if (qs.length) items.push(qs[Math.floor(Math.random() * qs.length)]); });
+    ls.forEach(l => { const qs = l.quiz.filter(q => q.t !== 'tf' && q.t !== 'code'); if (qs.length) items.push(qs[Math.floor(Math.random() * qs.length)]); });
   });
   Q = newSession('check', items, { res: {} });
   go({ name: 'check' });
@@ -656,7 +662,7 @@ function startCheck() {
 function startTopicCheck(id) {
   const tp = TBY[id]; if (!tp) return;
   const items = [];
-  shuffle(tp.ls).forEach(l => { const qs = l.quiz.filter(q => q.t !== 'tf'); if (qs.length && items.length < 3) items.push(qs[Math.floor(Math.random() * qs.length)]); });
+  shuffle(tp.ls).forEach(l => { const qs = l.quiz.filter(q => q.t !== 'tf' && q.t !== 'code'); if (qs.length && items.length < 3) items.push(qs[Math.floor(Math.random() * qs.length)]); });
   if (items.length < 2) return;
   Q = newSession('tcheck', items, { topic: id });
   go({ name: 'check' });
@@ -691,8 +697,8 @@ function vSession() {
     ${Q.kind !== 'lesson' ? `<span class="tiny">${meta.unit.icon} ${esc(isCheck() ? meta.unit.title : meta.lesson.title)}</span>` : ''}</div>`;
   const A = it.ans != null; // 답했나
   h += `<div class="lcard pop${A && !it.ok ? ' shake' : ''}" style="border-top:6px solid ${meta.unit.color}">`;
-  const TYPE = { mc: 'qMc', fill: 'qFill', tf: 'qTf', order: 'qOrder', bug: 'qBug', type: 'qType' };
-  h += `<div class="qtype">${esc(t(TYPE[q.t]))}${q.code && q.t === 'mc' ? ' · ' + esc(t('qCode')) : ''}</div><div class="qtext">${md(q.q)}</div>${codeBlock(q.code)}`;
+  const TYPE = { mc: 'qMc', fill: 'qFill', tf: 'qTf', order: 'qOrder', bug: 'qBug', type: 'qType', code: 'qWrite' };
+  h += `<div class="qtype">${esc(t(TYPE[q.t]))}${q.code && q.t === 'mc' ? ' · ' + esc(t('qCode')) : ''}</div><div class="qtext">${md(q.q)}</div>${q.t === 'code' ? '' : codeBlock(q.code)}`;
   if (it.cover && !A) {
     h += `<div class="cover"><div class="big" aria-hidden="true">🙈</div><p>${esc(t('coverT'))}</p><button class="btn3d" data-act="reveal">${esc(t('coverBtn'))}</button></div>`;
   } else if (q.t === 'mc' || q.t === 'fill') {
@@ -723,6 +729,13 @@ function vSession() {
     } else if (!it.ok) {
       h += `<div class="tiny">${esc(t('correctOrder'))}</div>` + codeBlock(q.lines.join('\n'));
     }
+  } else if (q.t === 'code') {
+    // 코드 쓰기: 직접 써서 채점(숨은 테스트를 진짜 파이썬으로 돌려요)
+    h += `<textarea id="codein" class="runcode codein" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(t('qWrite'))}" ${A ? 'readonly' : ''}>${esc(it.typed != null ? it.typed : q.code)}</textarea>`;
+    if (!A) h += `<div class="tiny">${esc(t('codeHint'))}</div>
+      <div class="runrow"><button class="btn3d" data-act="codeCheck">✓ ${esc(t('codeCheck'))}</button><button class="ghost" data-act="codeRun" aria-label="${esc(t('runGo'))}">▶</button><button class="ghost" data-act="runTab" data-id="codein" aria-label="${esc(t('runTab'))}">⇥</button></div>
+      <div class="tiny" id="codestate" role="status"></div><pre class="code out${it.outBad ? ' bad' : ''}" id="codeout" ${it.out ? '' : 'hidden'}>${esc(it.out || '')}</pre>
+      <button class="idk" data-act="codeGive">${esc(t('codeGive'))}</button>`;
   } else if (q.t === 'type') {
     h += `<form data-act="typeForm"><input id="typein" class="typein" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"
       aria-label="${esc(t('typeHere'))}" placeholder="${esc(t('typeHere'))}" value="${esc(it.typed || '')}" ${A ? 'disabled' : ''}>${A ? '' : `<button class="btn3d" type="submit">${esc(t('check'))}</button>`}</form>`;
@@ -736,6 +749,7 @@ function vSession() {
       else if (q.t === 'tf') ansTxt = t('answerIs', { a: q.a ? 'O' : 'X' });
       else if (q.t === 'bug') ansTxt = t('answerIs', { a: esc(t('lineN', { n: q.a + 1 })) });
       else if (q.t === 'type') ansTxt = t('answerIs', { a: '<code>' + esc(q.a[0]) + '</code>' });
+      else if (q.t === 'code') ansTxt = esc(t('codeSolT')) + codeBlock(q.sol);
     }
     h += `<div class="fb ${right ? 'ok' : 'bad'}"><b class="h">${esc(right ? (it.gain ? t('rightXp', { n: it.gain }) : t('right')) : t('wrong'))}</b>${ansTxt ? ansTxt + '<br>' : ''}${md(q.ex || '')}
       ${!right && (Q.kind === 'lesson' || Q.kind === 'review' || Q.kind === 'weak') ? `<div class="tiny">${esc(t('again'))}</div>` : ''}
@@ -827,6 +841,7 @@ function answer(val) {
   else if (q.t === 'tf') { it.ans = val === '1'; ok = it.ans === q.a; }
   else if (q.t === 'order') { it.ans = 1; ok = it.picked.every((pi, k) => q.lines[pi] === q.lines[k]); }
   else if (q.t === 'type') { it.typed = val; it.ans = val; ok = q.a.some(a => norm(a) === norm(val)); }
+  else if (q.t === 'code') { it.ans = val; ok = val === 'pass'; }
   it.ok = ok; it.gain = 0;
   const first = !it.retry;
   if (Q.kind === 'tcheck') { if (ok) Q.right++; else Q.miss++; render(); return; }
@@ -839,7 +854,7 @@ function answer(val) {
   if (ok) {
     Q.combo++;
     // 약점 연습은 1 XP, 보기 없이 떠올린 문제는 +1 XP
-    if (first) { it.gain = Q.kind === 'weak' ? 1 : 2 + (it.recall ? 1 : 0); if (Q.combo % 3 === 0 && Q.kind !== 'weak') it.gain += 3; }
+    if (first) { it.gain = Q.kind === 'weak' ? 1 : 2 + (it.recall ? 1 : 0) + (q.t === 'code' ? 3 : 0); if (Q.combo % 3 === 0 && Q.kind !== 'weak') it.gain += 3; }
     if (Q.kind === 'boss') Q.right++;
   } else {
     Q.combo = 0; Q.miss++; Q.missed[q.id] = 1;
@@ -928,10 +943,10 @@ function promptForQ(it) {
   if (q.code) s += `\n${p.code}:\n${q.code}\n`;
   if (q.o) s += `\n${p.opts}: ${q.o.map((o, i) => `(${i + 1}) ${o}`).join('  ')}\n`;
   if (q.lines) s += `\n${p.lines}:\n${q.lines.map((x, i) => `${i + 1}: ${x}`).join('\n')}\n`;
-  const right = q.t === 'tf' ? p.tf(q.a) : q.t === 'type' ? q.a[0] : q.t === 'bug' ? p.line(q.a + 1) : q.t === 'order' ? p.orderAns : q.o[q.a];
+  const right = q.t === 'tf' ? p.tf(q.a) : q.t === 'code' ? '\n' + q.sol : q.t === 'type' ? q.a[0] : q.t === 'bug' ? p.line(q.a + 1) : q.t === 'order' ? p.orderAns : q.o[q.a];
   s += `${p.ans}: ${right}\n`;
   if (it.ans != null && !it.ok) {
-    const mine = it.ans === 'idk' ? p.idk : q.t === 'tf' ? p.tf(it.ans) : q.t === 'type' ? it.typed : q.t === 'bug' ? p.line(it.ans + 1) : q.t === 'order' ? it.picked.map(pi => q.lines[pi]).join(' → ') : q.o[it.ans];
+    const mine = it.ans === 'idk' ? p.idk : q.t === 'tf' ? p.tf(it.ans) : q.t === 'code' ? '\n' + (it.typed || q.code) + '\n' : q.t === 'type' ? it.typed : q.t === 'bug' ? p.line(it.ans + 1) : q.t === 'order' ? it.picked.map(pi => q.lines[pi]).join(' → ') : q.o[it.ans];
     s += `${p.mine}: ${mine} ${p.wrongTag}\n`;
   }
   s += `${p.ex}: ${plain(q.ex)}\n\n${p.askQ(it.ok)}`;
@@ -1179,6 +1194,49 @@ function runGo() {
   });
 }
 
+// 코드 쓰기 문제의 채점 코드: 내 코드 뒤에 setup 과 테스트를 붙여요. 테스트는 [식, 기대값] 쌍이에요.
+function codeTests(q) {
+  const w = LANG === 'en' ? ['got', 'expected'] : ['결과', '기대'];
+  return `\n${q.setup || ''}
+def __lh_t(e, want):
+    global __lh_bad
+    try:
+        got = eval(e)
+    except Exception as x:
+        __lh_bad += 1
+        print('✗', e, '→', type(x).__name__ + ':', x)
+        return
+    if got == want:
+        print('✓', e, '→', repr(got))
+    else:
+        __lh_bad += 1
+        print('✗', e, '→ ${w[0]}', repr(got), '| ${w[1]}', repr(want))
+__lh_bad = 0
+${q.tests.map(([e, want]) => `__lh_t(${JSON.stringify(e)}, ${want})`).join('\n')}
+print('__LH_OK__' if __lh_bad == 0 else '__LH_NO__')`;
+}
+function codeGo(check) {
+  const it = cur(), q = it && it.q, ta = $('#codein');
+  if (!ta || !q || q.t !== 'code' || it.ans != null) return;
+  it.typed = ta.value;
+  const src = check ? it.typed + '\n' + codeTests(q) : (q.setup ? q.setup + '\n' : '') + it.typed;
+  const st = $('#codestate'), out = $('#codeout');
+  const btns = document.querySelectorAll('[data-act="codeCheck"],[data-act="codeRun"]');
+  btns.forEach(b => { b.disabled = true; });
+  pyRun(src, [], r => {
+    if (cur() !== it || !st.isConnected) return;
+    if (r.state) { st.textContent = t(r.state === 'load' ? 'runLoad' : 'runRun'); return; }
+    btns.forEach(b => { b.disabled = false; });
+    const pass = check && !r.err && /__LH_OK__\s*$/.test(r.out || '');
+    let o = r.err || (r.out || '').replace(/\n?__LH_(OK|NO)__\s*$/, '') || t('runEmpty');
+    it.out = o; it.outBad = check ? !pass : !!r.err;
+    out.hidden = false; out.textContent = o; out.classList.toggle('bad', it.outBad);
+    st.textContent = check && !pass ? t('codeNotYet') : '';
+    if (pass) answer('pass');
+    else out.scrollIntoView({ block: 'nearest' });
+  });
+}
+
 /* ---------- 아래 시트 ---------- */
 function openSheet(s) { sheet = s; renderSheet(); }
 function renderSheet() {
@@ -1327,9 +1385,12 @@ document.addEventListener('click', async e => {
     case 'runQ': openRun(runCode(cur().q, QBY[cur().q.id].unit)); break;
     case 'playground': openSheet({ kind: 'run', title: t('playT'), code: t('playCode'), orig: t('playCode'), free: true }); break;
     case 'runGo': runGo(); break;
+    case 'codeCheck': codeGo(true); break;
+    case 'codeRun': codeGo(false); break;
+    case 'codeGive': { const ta = $('#codein'); if (ta) cur().typed = ta.value; answer('give'); break; }
     case 'runReset': { const ta = $('#runcode'); if (ta && sheet) ta.value = sheet.orig; break; }
     case 'runTab': {
-      const ta = $('#runcode'); if (!ta) break;
+      const ta = $('#' + (id || 'runcode')); if (!ta) break;
       const a = ta.selectionStart, z = ta.selectionEnd;
       ta.value = ta.value.slice(0, a) + '    ' + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + 4; break;
     }
@@ -1343,13 +1404,14 @@ document.addEventListener('change', e => {
   r.readAsText(e.target.files[0]);
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'codein') { const it = Q && cur(); if (it && it.q.t === 'code' && it.ans == null) it.typed = e.target.value; return; }
   if (e.target.id !== 'find') return;
   view.find = e.target.value;
   $('#findout').innerHTML = findHtml(view.find);
 });
 // 코드 칸에서 Tab 키는 들여쓰기
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Tab' || e.target.id !== 'runcode' || e.shiftKey) return;
+  if (e.key !== 'Tab' || !['runcode', 'codein'].includes(e.target.id) || e.shiftKey) return;
   e.preventDefault();
   const ta = e.target, a = ta.selectionStart;
   ta.value = ta.value.slice(0, a) + '    ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = a + 4;

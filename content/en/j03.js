@@ -9,11 +9,11 @@ LP.en({
       { h: "The shim: keep the border simple", b: "You write **a few small C functions** that wrap the C++ classes: open, read one frame, close.\nOnly simple types cross the border: **integers, floats, pointers**.\nC++ **exceptions must not cross it**. Catch them inside and return an error code (0 = success, negative = failure).", code: "extern \"C\" {\n  void* cam_open(int index);                     // returns a handle\n  int   cam_read(void* h, unsigned char* buf, int size);\n  void  cam_close(void* h);\n}", tip: "The interview answer to 'why did you do it that way?': the vendor SDK was C++, the robot-side code was Python, and the contract between them should stay **small and stable**." }
     ],
     quiz: [
-      { q: "What does `extern \"C\"` do?", o: ["Exports the function name unchanged, the C way", "Makes the function faster", "Converts C++ code to Python", "Hides the function from outside"], ex: "It **turns off name mangling**, so Python (ctypes) can find the function by that name." },
+      { q: "What does `extern \"C\"` do?", o: ["Exports the function name unchanged, the C way", "Recompiles the function with a C compiler", "Turns C++ exceptions into C error codes", "Hides the function from other files"], ex: "It **turns off name mangling**, so Python (ctypes) can find the function by that name." },
       { q: "What is the file extension of a shared library on Linux?", ex: "`.so` = shared object. Windows uses `.dll`." },
       { q: "A C++ exception passes safely across the C border all the way to Python.", ex: "An exception crossing the border **can kill the program**. Catch it inside and turn it into an error code." },
       { q: "How do you see the function names a library exports?", ex: "`nm -D` lists the dynamic symbols. When Python says it can't find a function, look here first." },
-      { q: "What is good to pass across the border of a thin C layer?", o: ["Simple types such as integers, floats and pointers", "C++ class objects as they are", "C++ exceptions", "Python dictionaries"], ex: "Pass only simple types that **both languages understand the same way**." }
+      { q: "What is good to pass across the border of a thin C layer?", o: ["Simple types: integers, floats, pointers", "std::string and std::vector as they are", "C++ class objects and their methods", "C++ exceptions, passed with throw"], ex: "Pass only simple types that **both languages understand the same way**." }
     ],
     mission: "On Linux, run `nm -D` on any `.so` file and find one function with a readable name and one that starts with `_Z`."
   },
@@ -26,10 +26,10 @@ LP.en({
     ],
     quiz: [
       { q: "If you don't set `restype`, what does ctypes assume the return value is?", o: ["c_int", "c_void_p", "c_double", "A Python string"], ex: "The default is **c_int**. So functions returning a pointer or a real number must declare it." },
-      { q: "On a 64-bit system, what happens if you don't set `restype` for a function that returns a pointer?", o: ["The address is cut off and the program may crash later", "Python fixes it for you", "The function gets slower", "Nothing is wrong"], ex: "The 64-bit address is **truncated** to a 32-bit integer. It crashes only sometimes, which makes the bug hard to find." },
+      { q: "On a 64-bit system, what happens if you don't set `restype` for a function that returns a pointer?", o: ["The address is cut off and it may crash later", "ctypes raises a TypeError right away", "ctypes picks c_void_p for you", "Memory leaks every time you call it"], ex: "The 64-bit address is **truncated** to a 32-bit integer. It crashes only sometimes, which makes the bug hard to find." },
       { q: "How do you declare the argument types?", ex: "`argtypes` is for arguments, `restype` for the return value." },
       { q: "When a C function returns a failure code, ctypes turns it into a Python exception automatically.", ex: "No. **You check the return value** and raise the exception yourself." },
-      { q: "Which Python value do you pass for a C `const char*` argument?", o: ["bytes (e.g. b\"cam0\")", "list", "dict", "float"], ex: "`c_char_p` takes **bytes**. For a str, convert with `.encode()`." }
+      { q: "Which Python value do you pass for a C `const char*` argument?", o: ["bytes (e.g. b\"cam0\")", "str (e.g. \"cam0\")", "list (e.g. [\"c\",\"a\"])", "int (a character code)"], ex: "`c_char_p` takes **bytes**. For a str, convert with `.encode()`." }
     ],
     mission: "Find a file that uses `ctypes` in your work or home code and check that every function has both `argtypes` and `restype`."
   },
@@ -42,9 +42,9 @@ LP.en({
     ],
     quiz: [
       { q: "When you pass a Python-created buffer to a C function, what must you pass with it?", o: ["The size of the buffer", "The Python version", "The file name", "The current time"], ex: "From the pointer alone, C **doesn't know the size**. It needs the size to avoid writing past the end." },
-      { q: "How do you free memory that a library allocated and returned?", o: ["With the release function that library provides", "Wait for Python to free it", "Only delete the variable with `del`", "It doesn't need freeing"], ex: "**Whoever creates it cleans it up.** Python's garbage collector doesn't know about memory that C created." },
+      { q: "How do you free memory that a library allocated and returned?", o: ["With the release function that library provides", "Leave it to Python's garbage collector", "Delete the Python variable with `del`", "Call libc's free() yourself"], ex: "**Whoever creates it cleans it up.** Python's garbage collector doesn't know about memory that C created." },
       { q: "On a segfault, Python shows a traceback and keeps running.", ex: "The operating system **kills the process immediately**. `except` can't catch it." },
-      { q: "What happens if the Python-side buffer goes away while C is still using it?", o: ["C points at freed memory, giving garbage values or a crash", "C creates a new buffer automatically", "Python tells you with an error message", "Nothing happens"], ex: "A **dangling pointer**. Keep the buffer alive by holding it in a variable." },
+      { q: "What happens if the Python-side buffer goes away while C is still using it?", o: ["C points at freed memory: garbage values or a crash", "C notices the buffer is gone and returns NULL", "Python raises a MemoryError right away", "ctypes keeps the buffer alive until C is done"], ex: "A **dangling pointer**. Keep the buffer alive by holding it in a variable." },
       { q: "Which standard module shows the Python line where a segfault happened?", ex: "`faulthandler.enable()` or `python -X faulthandler`." }
     ],
     mission: "In code that calls a C library, find the 'open' and 'close' pair and check that it still closes when an error happens in between (`finally` or `with`)."
@@ -57,10 +57,10 @@ LP.en({
       { h: "Three things to check on the board", b: "• `Exec format error` → the file is for **a different CPU**.\n• `cannot open shared object file` → a needed `.so` **can't be found**.\n• `ldd ./program` → lists the libraries it needs and **whether each was found** (not found).", tip: "'It works on my PC but not on the robot' is almost always one of three: **architecture, library version, or path**. `file` and `ldd` separate most cases." }
     ],
     quiz: [
-      { q: "You run a file on the board and get `Exec format error`. What does it mean?", o: ["The file was built for a different CPU architecture", "You lack file permission", "The disk is full", "The network is down"], ex: "The classic case is running an x86_64 file on an ARM board." },
+      { q: "You run a file on the board and get `Exec format error`. What does it mean?", o: ["It was built for a different CPU architecture", "The file is missing execute permission", "A shared library it needs wasn't found", "The file got corrupted during the copy"], ex: "The classic case is running an x86_64 file on an ARM board." },
       { q: "How do you see which CPU a file was built for?", ex: "`file` tells you whether it's 'ARM aarch64' or 'x86-64'." },
-      { q: "What does `ldd ./capture` show?", o: ["The shared libraries it needs, and whether each was found", "The program's source code", "CPU usage", "Open ports"], ex: "A `not found` means that library is missing or not on the search path." },
-      { q: "The board says `GLIBC_2.34 not found`. The most likely cause?", o: ["It was built against a newer library than the board has", "The board's power supply is weak", "The Python version is too old", "The file name is too long"], ex: "Rebuild with a **sysroot** that matches the board's version." },
+      { q: "What does `ldd ./capture` show?", o: ["The shared libraries it needs, and whether each was found", "The memory and CPU the program is using right now", "The list of function names compiled into the program", "The CPU architecture and version it was built for"], ex: "A `not found` means that library is missing or not on the search path." },
+      { q: "The board says `GLIBC_2.34 not found`. The most likely cause?", o: ["It was built against a newer glibc than the board has", "The board has a different CPU architecture", "Python isn't installed on the board", "The binary was corrupted while copying"], ex: "Rebuild with a **sysroot** that matches the board's version." },
       { q: "What does `uname -m` print on 64-bit ARM Linux?", ex: "**aarch64**. 32-bit ARM shows something like `armv7l`." }
     ],
     mission: "Run `uname -m` on your development PC and on a robot (or a Raspberry Pi), then run `file` and `ldd` on one program and read the results."

@@ -27,9 +27,9 @@ LP.en({
     quiz: [
       { q: "What is the default direction of `iperf3 -c server`?", o: ["The client sends to the server", "The server sends to the client", "Both send at once", "There is no direction"], ex: "The default is **client → server**. Run on the robot, it measures the robot's **upload**." },
       { q: "How do you measure the other direction (server → client)?", ex: "`-R` = reverse. `-u` is UDP, `-s` is server mode." },
-      { q: "`rtt min/avg/max/mdev = 12/15/250/40 ms`. What should you notice?", o: ["max and mdev are large, so latency spikes a lot", "avg is 15, so nothing is wrong", "min is 12, so it's too slow", "There are four numbers, so loss is 4%"], ex: "The average looks fine, but it spikes to **250 ms now and then**. For live video or remote control, that's the problem." },
+      { q: "`rtt min/avg/max/mdev = 12/15/250/40 ms`. What should you notice?", o: ["max and mdev are large, so latency spikes a lot", "avg is 15 ms, so nothing is wrong", "min is 12 ms, so the link is too slow", "mdev is 40, so loss is 40%"], ex: "The average looks fine, but it spikes to **250 ms now and then**. For live video or remote control, that's the problem." },
       { q: "In an iperf3 TCP test, a high Retr value signals loss or congestion.", ex: "Retr = retransmits: how many times TCP **had to send again**." },
-      { q: "How do you see the loss rate and jitter directly as numbers?", o: ["An iperf3 UDP test (-u)", "An iperf3 TCP test only", "An ssh login", "ls -l"], ex: "UDP doesn't resend, so **whatever was lost shows as lost**." }
+      { q: "How do you see the loss rate and jitter directly as numbers?", o: ["An iperf3 UDP test (-u)", "An iperf3 TCP test (-R)", "ping 100 times (-c 100)", "A traceroute of the path"], ex: "UDP doesn't resend, so **whatever was lost shows as lost**." }
     ],
     mission: "Run iperf3 in both directions between two PCs at home (or a PC and your home server) and write down Bitrate and Retr."
   },
@@ -43,7 +43,7 @@ LP.en({
     quiz: [
       { q: "Robot→modem 900 Mbps, modem→cell tower 20 Mbps, cell tower→server 500 Mbps. About what is the maximum end-to-end speed?", ex: "**The slowest segment** sets the whole path." },
       { q: "What's the best way to find which segment is slow?", o: ["Split the path and measure each part", "Only measure end to end, many times", "Replace the most expensive device first", "Decide from experience without measuring"], ex: "Measuring in parts shows **where**. It's the same idea as bisecting a bug." },
-      { q: "RSRP is good at -75 dBm, but the speed is slow. What do you suspect first?", o: ["Interference or congestion (SINR, cell load)", "The signal is too weak", "The cable is too short", "The ping command is wrong"], ex: "Signal **strength** is fine. Look at signal **quality** (SINR) and the other users sharing the cell." },
+      { q: "RSRP is good at -75 dBm, but the speed is slow. What do you suspect first?", o: ["Interference or congestion (SINR, cell load)", "The signal is too weak (low RSRP)", "The modem firmware is old", "The data plan's speed cap kicked in"], ex: "Signal **strength** is fine. Look at signal **quality** (SINR) and the other users sharing the cell." },
       { q: "An RSRP of -115 dBm is a stronger signal than -80 dBm.", ex: "They're negative, so **-80, closer to 0, is stronger**. -115 is a very weak signal." },
       { q: "In the same spot it's slow by day and fast before dawn. The most likely reason?", o: ["The cell tower is shared with other users", "Radio waves travel faster before dawn", "The robot's CPU slows down by day", "The MTU gets bigger at night"], ex: "Cell capacity is **shared**. That's why you measure several times at different hours." }
     ],
@@ -58,7 +58,7 @@ LP.en({
     ],
     quiz: [
       { q: "The uplink is 5 Mbps and you send 6 Mbps of video. What happens?", o: ["Delay keeps growing, then it breaks up", "The picture quality improves automatically", "Nothing happens", "Downloads get faster"], ex: "When more is produced than can leave, **the queue keeps growing**." },
-      { q: "Why use the UDP family for live video?", o: ["It doesn't wait for lost packets, so delay doesn't build up", "It never loses packets", "It always looks better than TCP", "It needs no encryption"], ex: "It's for when seeing it **now** matters more than a brief glitch." },
+      { q: "Why use the UDP family for live video?", o: ["It doesn't wait for lost packets, so delay doesn't pile up", "It resends lost packets automatically", "It compresses better than TCP, so it always looks better", "It skips the firewall, so it's easier to connect"], ex: "It's for when seeing it **now** matters more than a brief glitch." },
       { q: "What is the default Ethernet MTU in bytes?", ex: "**1500** bytes. Through a tunnel it gets smaller." },
       { q: "`ping` and `ssh` work, but large file transfers stall. What do you suspect?", o: ["MTU", "The password", "The screen brightness", "The keyboard layout"], ex: "Small packets pass and **only large ones are dropped**: the classic MTU symptom." },
       { q: "Sending video over TCP, loss shows up as growing delay instead of a broken picture.", ex: "TCP fills the gaps by **sending again**. That time is how late you get." }

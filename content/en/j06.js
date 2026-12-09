@@ -28,7 +28,7 @@ LP.en({
       { q: "What does `-d` do in `docker compose up -d`?", o: ["Starts in the background", "Deletes", "Starts in debug mode", "Starts only the database"], ex: "`-d` = detached. It keeps running after you close the terminal." },
       { q: "A Compose file has the services `api` and `db`. Which host name does the `api` container use to reach the database?", ex: "The **service name** is the host name. `localhost` is the api container itself." },
       { q: "With only `depends_on`, Compose waits until the database is ready to accept requests before starting the api.", ex: "It sets **only the order**. To wait for readiness, use a healthcheck condition or let the api retry." },
-      { q: "What does `docker compose down` do, with no options?", o: ["Removes the containers and network, and keeps named volumes", "Removes everything including volumes", "Only pauses the containers", "Removes the images"], ex: "The data (volumes) stays. `down -v` **removes volumes too**, so be careful." },
+      { q: "What does `docker compose down` do, with no options?", o: ["Removes the containers and network, keeps named volumes", "Removes containers, network and volumes too", "Only stops the containers and leaves them in place", "Removes the containers and the pulled images"], ex: "The data (volumes) stays. `down -v` **removes volumes too**, so be careful." },
       { q: "How do you keep following the logs of the api service?", ex: "The `-f` in `logs -f` means follow. New lines appear as they are written." }
     ],
     mission: "Open one Compose file (yours or a public example) and read out the ports, volumes and restart policy of each service."
@@ -58,8 +58,8 @@ LP.en({
     ],
     quiz: [
       { q: "How do you get the number of errors per robot?", o: ["GROUP BY robot with COUNT(*)", "ORDER BY robot with LIMIT", "WHERE robot = COUNT", "JOIN robot ON COUNT"], ex: "`GROUP BY` makes one group per robot and `COUNT(*)` counts the rows in each." },
-      { q: "What's the difference between `WHERE` and `HAVING`?", o: ["WHERE filters rows before grouping, HAVING filters results after grouping", "They are exactly the same", "HAVING is for sorting", "WHERE is only used with JOIN"], ex: "'Only robots with 5 or more errors' is known only **after grouping and counting**, so it's `HAVING`." },
-      { q: "In a `LEFT JOIN`, what happens to a left row with no partner in the right table?", o: ["It stays, and the right columns are NULL", "It's dropped from the result", "It raises an error", "It appears twice"], ex: "`LEFT JOIN` keeps **everything** on the left. A plain `JOIN` would drop it." },
+      { q: "What's the difference between `WHERE` and `HAVING`?", o: ["WHERE filters rows before grouping, HAVING filters after", "HAVING filters rows before grouping, WHERE filters after", "WHERE works on numbers only, HAVING on text only", "HAVING is an old name for WHERE, with the same result"], ex: "'Only robots with 5 or more errors' is known only **after grouping and counting**, so it's `HAVING`." },
+      { q: "In a `LEFT JOIN`, what happens to a left row with no partner in the right table?", o: ["It stays, and the right columns are NULL", "It's dropped, as with INNER JOIN", "It stays, and the right columns are 0", "It's paired with the first right row"], ex: "`LEFT JOIN` keeps **everything** on the left. A plain `JOIN` would drop it." },
       { q: "Which word introduces the condition that connects two tables?", ex: "`JOIN ... ON condition`. It says which columns must be equal." },
       { q: "`COUNT(*)` counts the number of rows.", ex: "True. Together with `GROUP BY` it counts per group." }
     ],
