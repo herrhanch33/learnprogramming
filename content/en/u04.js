@@ -28,7 +28,7 @@ LP.en({
       { q: "Which is an **absolute path**?", ex: "**Starting with `/`** makes it absolute." },
       { q: "What does `~` mean?", o: ["Your home folder", "The root folder", "The current folder", "The trash"], ex: "`~` = `/home/your-username`." },
       { q: "From `/home/me/ws/src`, where does `cd ../..` take you?", ex: "src → ws → me. Two levels up." },
-      { q: "The same code works from one folder but gives `FileNotFoundError` from another. The most likely cause?", o: ["Relative paths depend on where you run it", "A different Python version", "The file was deleted", "The internet dropped"], ex: "Relative paths are based on **the current working directory**." },
+      { q: "The same code works from one folder but gives `FileNotFoundError` from another. The most likely cause?", o: ["Relative paths depend on where you run it", "Each folder uses a different Python version", "The file's permissions are read-only", "There's a space in the file name"], ex: "Relative paths are based on **the current working directory**." },
       { q: "`.` means the current folder and `..` means the parent folder.", ex: "`./run.sh` means 'run run.sh in the current folder'." }
     ],
     mission: "Find where your work code opens files (`open(`, `imread(`, `.yaml`) and check whether the paths are absolute or relative."
@@ -44,7 +44,7 @@ LP.en({
       { q: "In what order do you upload edited code to GitHub?", lines: ["git add main.py", "git commit -m \"Fix FPS\"", "git push"], ex: "**add → commit → push**." },
       { q: "Which git command shows what has changed right now? (git ___)", ex: "`git status`: you can't use it too often." },
       { q: "Which command fetches the latest code others pushed?", ex: "pull = fetch it down, push = send it up." },
-      { q: "The main reason to use a branch?", o: ["To work separately without touching main", "To shrink file sizes", "To run code faster", "To work without internet"], ex: "Experiment on a branch, then merge via PR after it's checked." },
+      { q: "The main reason to use a branch?", o: ["To work separately without touching main", "To shrink the total size of the repository", "To upload commits to the server faster", "To be able to commit without the internet"], ex: "Experiment on a branch, then merge via PR after it's checked." },
       { q: "`git commit` alone automatically uploads to GitHub too.", ex: "A commit saves **only on your computer**. Use `git push` to upload." }
     ],
     mission: "Read the 10 latest commits in your work repo with `git log --oneline -10`. You'll see what the team is working on."
@@ -58,8 +58,8 @@ LP.en({
     ],
     quiz: [
       { q: "Which command installs a package?", o: ["`pip install name`", "`import name`", "`git install name`", "`cd name`"], ex: "Install **with pip in the terminal**; use it **with import in code**." },
-      { q: "What does `as np` mean in `import numpy as np`?", o: ["Call numpy by the short name np", "Install numpy", "Use the np version", "Remove numpy"], ex: "It's an alias. Everyone writes `np`, `cv2`, `plt` and so on." },
-      { q: "Why use a virtual environment (venv)?", o: ["To keep packages and versions separate per project", "To make code faster", "To use the GPU", "To block the internet"], ex: "Project A needs numpy 1.x, project B 2.x… no conflicts!" },
+      { q: "What does `as np` mean in `import numpy as np`?", o: ["Call numpy by the short name np", "Install the np package instead of numpy", "Pick the np version of numpy", "Import only the np function from numpy"], ex: "It's an alias. Everyone writes `np`, `cv2`, `plt` and so on." },
+      { q: "Why use a virtual environment (venv)?", o: ["To keep packages and versions separate per project", "To make the same code run a bit faster", "To install the GPU drivers automatically", "To be able to use pip without the internet"], ex: "Project A needs numpy 1.x, project B 2.x… no conflicts!" },
       { q: "Which command installs everything in requirements.txt at once? (pip install -r ___)", ex: "`-r` means 'read from a file'." },
       { q: "A `ModuleNotFoundError` can happen because the virtual environment isn't activated.", ex: "The package was installed inside the venv, so running outside it can't find it." }
     ],

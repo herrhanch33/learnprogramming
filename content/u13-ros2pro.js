@@ -11,9 +11,9 @@ LP.unit({
         { h: "코드에서 맞추기", code: "from rclpy.qos import qos_profile_sensor_data\nself.sub = self.create_subscription(\n    Image, '/thermal/image', self.cb,\n    qos_profile_sensor_data)", b: "센서 토픽을 구독할 땐 **sensor data 프로필**로 맞추는 게 안전해요.\n지도(`/map`)처럼 한 번만 나오는 토픽은 `TRANSIENT_LOCAL`이라, 늦게 켠 노드도 받을 수 있어요." }
       ],
       quiz: [
-        { t: "mc", q: "`ros2 topic list`에는 카메라 토픽이 보이는데 내 노드엔 메시지가 하나도 안 와요. 가장 먼저 의심할 것은?", o: ["QoS 불일치 (BEST_EFFORT vs RELIABLE)", "토픽 이름 오타", "CPU가 느려서", "C++이 아니라서"], a: 0, ex: "토픽이 보이면 이름은 맞을 가능성이 커요. `ros2 topic info -v`로 **QoS**를 비교해봐요." },
+        { t: "mc", q: "`ros2 topic list`에는 카메라 토픽이 보이는데 내 노드엔 메시지가 하나도 안 와요. 가장 먼저 의심할 것은?", o: ["QoS 불일치 (BEST_EFFORT vs RELIABLE)", "토픽 이름 오타 (대소문자 차이)", "노드의 CPU가 너무 바빠서 못 받음", "ROS_DOMAIN_ID가 서로 다름"], a: 0, ex: "토픽이 보이면 이름은 맞을 가능성이 커요. `ros2 topic info -v`로 **QoS**를 비교해봐요." },
         { t: "tf", q: "발행자 BEST_EFFORT, 구독자 RELIABLE이면 연결된다.", a: false, ex: "구독자가 더 강한 약속을 요구하면 **연결이 안 돼요**. 반대(발행자 RELIABLE, 구독자 BEST_EFFORT)는 돼요." },
-        { t: "mc", q: "늦게 켜진 노드도 마지막 지도를 받게 하려면 Durability는?", o: ["TRANSIENT_LOCAL", "VOLATILE", "BEST_EFFORT", "KEEP_ALL"], a: 0, ex: "TRANSIENT_LOCAL은 발행자가 **마지막 값을 보관**했다가 새 구독자에게 줘요." },
+        { t: "mc", q: "늦게 켜진 노드도 마지막 지도를 받게 하려면 Durability는?", o: ["TRANSIENT_LOCAL", "VOLATILE", "BEST_EFFORT", "KEEP_LAST(1)"], a: 0, ex: "TRANSIENT_LOCAL은 발행자가 **마지막 값을 보관**했다가 새 구독자에게 줘요." },
         { t: "fill", q: "센서 토픽 구독에 알맞은 rclpy 프로필: `qos_profile_sensor___`", o: ["data", "map", "default", "reliable"], a: 0, ex: "`qos_profile_sensor_data`: BEST_EFFORT, 작은 depth." },
         { t: "type", q: "토픽의 발행자·구독자 QoS까지 보는 명령: `ros2 topic info /cam -___`", a: ["v", "-verbose"], ex: "`-v`(--verbose)를 붙이면 QoS가 나와요." }
       ],
@@ -30,7 +30,7 @@ LP.unit({
         { t: "mc", q: "카메라가 로봇 몸통에 고정돼 있어요. 둘 사이 변환은?", o: ["static transform", "매 프레임 계산하는 오도메트리", "QoS 프로필", "launch 파라미터"], a: 0, ex: "관계가 안 변하면 **static**으로 한 번만 알려줘요." },
         { t: "order", q: "일반적인 tf 나무를 위에서 아래로", lines: ["map", "odom", "base_link", "camera_link"], ex: "세상 → 오도메트리 → 로봇 몸통 → 센서." },
         { t: "tf", q: "ROS의 카메라 optical 프레임에서 z축은 카메라가 보는 앞쪽이다.", a: true, ex: "optical 프레임은 z 앞, x 오른쪽, y 아래예요. 그래서 `camera_link`와 `camera_optical_frame`이 따로 있어요." },
-        { t: "mc", q: "'Lookup would require extrapolation into the future' 에러의 흔한 원인은?", o: ["tf 타임스탬프와 데이터 시각이 안 맞음", "디스크 부족", "QoS가 RELIABLE이라서", "파이썬 버전"], a: 0, ex: "요청한 시각의 tf가 아직 없어요. 시계 동기화, `use_sim_time`, 지연을 확인해요." },
+        { t: "mc", q: "'Lookup would require extrapolation into the future' 에러의 흔한 원인은?", o: ["tf 타임스탬프와 데이터 시각이 안 맞음", "tf 트리에 프레임 하나가 빠져 있음", "QoS를 RELIABLE로 설정함", "두 노드의 ROS 버전이 다름"], a: 0, ex: "요청한 시각의 tf가 아직 없어요. 시계 동기화, `use_sim_time`, 지연을 확인해요." },
         { t: "type", q: "두 프레임 사이 변환을 실시간으로 찍어보는 도구: `ros2 run tf2_ros ___ base_link camera_link`", a: ["tf2_echo"], ex: "`tf2_echo`는 위치(translation)와 회전(rotation)을 계속 보여줘요." }
       ],
       mission: "`view_frames`로 회사 로봇의 tf 나무를 뽑아보고, 센서 프레임이 몇 개인지 세어보세요."
@@ -43,7 +43,7 @@ LP.unit({
         { h: "실행 중에 보고 바꾸기", code: "ros2 param list /thermal_node\nros2 param get /thermal_node fps\nros2 param set /thermal_node fps 5\nros2 param dump /thermal_node > now.yaml", b: "현장에서 바꾼 값은 재시작하면 사라져요. 좋았던 값은 `dump`로 저장해서 YAML에 반영해요." }
       ],
       quiz: [
-        { t: "mc", q: "임계 온도 값을 바꿀 때마다 다시 빌드하고 있어요. 더 나은 방법은?", o: ["ROS 파라미터로 빼서 YAML로 관리", "코드에 주석으로 적기", "환경 변수를 매번 export", "값마다 노드를 따로 만들기"], a: 0, ex: "**파라미터**는 빌드 없이 바꾸고, 실행 중에도 `ros2 param set`으로 바꿀 수 있어요." },
+        { t: "mc", q: "임계 온도 값을 바꿀 때마다 다시 빌드하고 있어요. 더 나은 방법은?", o: ["ROS 파라미터로 빼서 YAML로 관리", "값을 상수 파일로 옮겨 다시 빌드", "환경 변수를 매번 export", "값마다 노드를 따로 만들기"], a: 0, ex: "**파라미터**는 빌드 없이 바꾸고, 실행 중에도 `ros2 param set`으로 바꿀 수 있어요." },
         { t: "tf", q: "`ros2 param set`으로 바꾼 값은 노드를 재시작해도 그대로 남는다.", a: false, ex: "메모리에만 바뀌어요. 남기려면 `param dump`로 저장해서 YAML에 반영해요." },
         { t: "fill", q: "노드 안 토픽 이름 `image`를 `/thermal/image`로 바꿔 연결하는 건 launch의 ___ 예요.", o: ["remappings", "parameters", "namespace", "arguments"], a: 0, ex: "코드는 그대로 두고 **연결만** 바꿔요." },
         { t: "bug", q: "이 YAML을 줬는데 노드가 fps를 못 읽어요. 문제의 줄은?", lines: ["thermal_node:", "  parameters:", "    fps: 9", "    emissivity: 0.95"], a: 1, ex: "ROS 2 파라미터 YAML은 `ros__parameters:`(밑줄 **두 개**)여야 해요." },
@@ -59,11 +59,11 @@ LP.unit({
         { h: "녹화본을 다시 틀 때 시간", b: "bag을 틀면 데이터 시각은 **과거**예요. 노드들이 지금 시계를 쓰면 tf가 안 맞아요.\n그래서 `--clock`으로 시계를 내보내고 노드는 `use_sim_time:=true`로 그 시계를 따라가게 해요.", tip: "`/tf_static`을 같이 녹화하지 않으면 다시 틀 때 센서 좌표가 사라져요." }
       ],
       quiz: [
-        { t: "mc", q: "현장에서만 생기는 인식 오류를 사무실에서 반복해서 보고 싶어요. 가장 좋은 방법은?", o: ["현장에서 rosbag으로 녹화해 와서 다시 틀기", "현장 사진을 찍어오기", "로그를 손으로 옮겨 적기", "코드를 계속 바꿔가며 현장 방문"], a: 0, ex: "bag은 **같은 입력**을 몇 번이고 다시 줘요." },
+        { t: "mc", q: "현장에서만 생기는 인식 오류를 사무실에서 반복해서 보고 싶어요. 가장 좋은 방법은?", o: ["현장에서 rosbag으로 녹화해 와서 다시 틀기", "현장 화면을 스크린샷으로 모아 와서 보기", "현장 로그 파일을 복사해 와서 읽기", "원격 접속해서 현장에서 직접 고치기"], a: 0, ex: "bag은 **같은 입력**을 몇 번이고 다시 줘요." },
         { t: "type", q: "토픽이 실제로 몇 Hz로 나오는지 재는 명령: `ros2 topic ___ /thermal/image`", a: ["hz"], ex: "`hz`는 평균 주기와 흔들림(std dev)도 보여줘요." },
         { t: "tf", q: "bag을 다시 틀 때 노드에 use_sim_time:=true를 주면 bag의 시각을 따라간다 (bag을 --clock으로 틀 때).", a: true, ex: "`/clock` 토픽을 따라가서 tf와 데이터 시각이 맞아요." },
         { t: "bug", q: "이 녹화본을 다시 틀었더니 카메라 위치를 변환할 수 없다는 에러가 나요. 녹화 명령에서 빠진 것과 관련된 줄은?", lines: ["ros2 bag record -o run1 \\", "  /thermal/image \\", "  /odom \\", "  /tf"], a: 3, ex: "`/tf_static`이 빠졌어요. 몸통↔카메라 같은 **고정 변환**이 거기 있어요." },
-        { t: "mc", q: "`ros2 bag info`로 알 수 있는 것은?", o: ["녹화 시간, 토픽별 메시지 수와 타입", "노드의 CPU 사용량", "QoS 불일치 원인", "카메라 보정값"], a: 0, ex: "bag을 열기 전에 **무엇이 얼마나** 들어 있는지 보여줘요." }
+        { t: "mc", q: "`ros2 bag info`로 알 수 있는 것은?", o: ["녹화 시간, 토픽별 메시지 수와 타입", "녹화할 때 노드별 CPU 사용량", "메시지가 늦게 온 이유와 QoS", "카메라 보정값과 tf 트리"], a: 0, ex: "bag을 열기 전에 **무엇이 얼마나** 들어 있는지 보여줘요." }
       ],
       mission: "다음 현장 작업 때 1분짜리 bag을 녹화해 와서 `ros2 bag info`로 토픽별 메시지 수를 확인하고, 카메라 Hz를 계산해보세요."
     }

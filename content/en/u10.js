@@ -13,7 +13,7 @@ LP.en({
       { q: "Which C++ declaration correctly holds the decimal 1.5?", ex: "Decimals use `double` (or `float`). Putting it in an `int` cuts it to 1." },
       { q: "You got 50 C++ compile errors. Where do you start?", o: ["The first error", "The last error", "Any one in the middle", "Only the warnings"], ex: "The first error is often the cause of a **chain of errors**." },
       { q: "C++ is a statically typed language where you must declare variable types.", ex: "That lets it catch many mistakes before the program runs." },
-      { q: "Where is C++ used especially often?", o: ["Real-time motor control, camera drivers", "Excel macros", "Web page design", "Quick data-analysis notebooks"], ex: "Places that need **speed and hardware control**." }
+      { q: "Where is C++ used especially often?", o: ["Real-time motor control, camera drivers", "Data-analysis notebooks and plotting", "Web page design and button styling", "Excel macros and document automation"], ex: "Places that need **speed and hardware control**." }
     ],
     mission: "Write Hello World in `main.cpp` and run it with `g++ main.cpp -o main && ./main`."
   },
@@ -41,10 +41,10 @@ LP.en({
       { h: "const & = no copy, and safe", b: "Copying big data (images!) into a function is slow.\nPass it as `const T&` and it's **read without copying**. You'll see this everywhere in robot code.", code: "void process(const cv::Mat& image) {\n    // reads image without copying it\n}", tip: "A pointer that points at nothing is `nullptr`. Reading a nullptr with `*` crashes the program (**Segmentation fault**)." }
     ],
     quiz: [
-      { q: "In `int* p = &x;`, what does `&x` mean?", o: ["The memory address of x", "The value of x", "A copy of x", "Delete x"], ex: "`&` in front of a variable = the **address-of operator**." },
+      { q: "In `int* p = &x;`, what does `&x` mean?", o: ["The memory address of x", "The value stored in x", "A copy of x", "x compared with x"], ex: "`&` in front of a variable = the **address-of operator**." },
       { q: "What does it print?", o: ["7", "1", "8", "error"], ex: "b is a **nickname** for a. Change b and a changes." },
       { q: "To pass a big image to a function and only read it, without copying?", ex: "A **const reference**: no copy + no changes allowed." },
-      { q: "A robot program died with 'Segmentation fault'. A common cause?", o: ["Accessing memory through a bad pointer (nullptr, etc.)", "An indentation error", "Too many comments", "Long variable names"], ex: "**Bad memory access**. Reading past the end of an array can do it too." },
+      { q: "A robot program died with 'Segmentation fault'. A common cause?", o: ["Accessing memory through a bad pointer", "Including the same header twice", "Ignoring the compiler warnings", "Dividing an int by a double"], ex: "**Bad memory access**. Reading past the end of an array can do it too." },
       { q: "`*p` reads the value at the place pointer p points to.", ex: "`*` in front of a pointer = **dereference**." }
     ],
     mission: "Find a `const` + `&` parameter in your company's C++ code. What is it avoiding copying?"
@@ -57,10 +57,10 @@ LP.en({
       { h: "Namespaces and ::", b: "**`::`** means 'inside of'.\n`std::vector` = vector inside std\n`Camera::start` = start inside the Camera class\n`rclcpp::Node` = Node inside rclcpp\nIt works like a **last name** that prevents name clashes." }
     ],
     quiz: [
-      { q: "Which file usually holds the 'declarations' (table of contents) of classes and functions?", o: ["`.hpp` / `.h` header", "`.cpp` source", "`.txt`", "`.yaml`"], ex: "Header = **declaration**, source = **implementation**." },
+      { q: "Which file usually holds the 'declarations' (table of contents) of classes and functions?", o: ["`.hpp` / `.h` header", "`.cpp` / `.cc` source", "`.o` object file", "`CMakeLists.txt`"], ex: "Header = **declaration**, source = **implementation**." },
       { q: "In `rclcpp::Node`, what does `::` mean?", o: ["Node inside rclcpp", "Multiply rclcpp by Node", "A comment", "A pointer"], ex: "The **scope resolution operator**." },
       { q: "Which members can NOT be accessed from outside the class?", o: ["private members", "public members", "the constructor", "all members"], ex: "**private** = for inside the class only." },
-      { q: "What is `Camera::Camera(int fps) : fps_(fps) {}`?", o: ["The Camera constructor (initializes fps_ to fps)", "Deletes Camera", "Prints fps", "Includes a header"], ex: "`: fps_(fps)` is the **member initializer list**." },
+      { q: "What is `Camera::Camera(int fps) : fps_(fps) {}`?", o: ["The Camera constructor (sets fps_ to fps)", "The Camera destructor (clears fps_)", "A getter function that returns fps_", "A new class that inherits from Camera"], ex: "`: fps_(fps)` is the **member initializer list**." },
       { q: "The C++ concept similar to Python's `__init__` is the constructor.", ex: "It's a function with the same name as the class." }
     ],
     mission: "Open the `include/` and `src/` folders of a company C++ package and find a matching `.hpp` and `.cpp` pair."

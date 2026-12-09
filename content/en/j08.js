@@ -10,9 +10,9 @@ LP.en({
     ],
     quiz: [
       { q: "A 12 Ω resistor is connected to a 24 V supply. What's the current?", ex: "`I = V / R = 24 / 12 = 2 A`." },
-      { q: "How do you measure voltage?", o: ["Touch the probes to the two points, with the power on", "Break the circuit and put the meter in between", "With the power off", "Touch one probe to one wire only"], ex: "Voltage is **the difference between two points**, so you touch two points (in parallel). Breaking the circuit is for current." },
+      { q: "How do you measure voltage?", o: ["Touch the probes to the two points, power on", "Break the circuit and put the meter in between", "Touch the two points with the power off", "Clamp around one wire, power on"], ex: "Voltage is **the difference between two points**, so you touch two points (in parallel). Breaking the circuit is for current." },
       { q: "Resistance and continuity are measured on a circuit with the power on.", ex: "Measure with the **power off**. With power on the reading is wrong and the meter can be damaged." },
-      { q: "A 24 V device shows 21 V at the end of its cable, and the board restarts when the motor runs. What's the most likely cause?", o: ["Voltage drop: the cable is long or thin, or the supply is too small", "A software bug", "Network delay", "A full disk"], ex: "When a large current flows, voltage is lost in the cable and the supply. Check whether **the reboot times match the motor start times**." },
+      { q: "A 24 V device shows 21 V at the end of its cable, and the board restarts when the motor runs. What's the most likely cause?", o: ["Voltage drop: the cable is long or thin, or the supply is too small", "A firmware bug reboots the board on motor commands", "Radio noise from the motor drops the network", "24 V is too high and the board's protection cuts out"], ex: "When a large current flows, voltage is lost in the cable and the supply. Check whether **the reboot times match the motor start times**." },
       { q: "A device draws 0.5 A at 24 V. What's its power in W? (number only)", ex: "`P = V × I = 24 × 0.5 = 12 W`." }
     ],
     mission: "Find the voltage and current on the rating label of one device at home or at work and calculate its power."
@@ -25,11 +25,11 @@ LP.en({
       { h: "Things you don't do", b: "• You **don't bypass** safety devices. No jumper wire on a door switch, no covering a sensor\n• **Electrical work that needs a qualification** is done by a qualified person. If you aren't sure, stop and ask\n• 24 V has a low shock risk, but **a short circuit drives a large current**. Batteries even more so\n• The more hurried you are, the more you follow the order. 'It'll only take a second' is how accidents start" }
     ],
     quiz: [
-      { q: "Why does an emergency stop circuit use normally closed (NC) contacts?", o: ["So a broken or unplugged wire also leads to a stop", "To save electricity", "Because the button is cheaper", "Because it's easier to press"], ex: "**Fail to the safe side** (fail-safe). With normally open contacts, a broken wire would mean the button does nothing." },
+      { q: "Why does an emergency stop circuit use normally closed (NC) contacts?", o: ["So a broken or unplugged wire also leads to a stop", "So current always flows and the contacts don't corrode", "So pressing it can break a larger current", "So it switches back on by itself at reset"], ex: "**Fail to the safe side** (fail-safe). With normally open contacts, a broken wire would mean the button does nothing." },
       { q: "What's the order of a lockout (LOTO)?", lines: ["Tell people and stop the machine", "Isolate the energy source", "Put on your own lock and tag", "Release stored energy", "Verify by measuring that there's no voltage"], ex: "**Stop → isolate → lock → release → verify.** Never skip the final check." },
       { q: "When the emergency stop button is released, the machine should start moving again right away.", ex: "Releasing alone **must not start it**. A person has to reset it separately." },
-      { q: "A safety sensor keeps tripping and slows the work down. What's the right thing to do?", o: ["Don't bypass it. Find out why it trips and tell the person responsible", "Cover the sensor with tape", "Bridge it with a jumper wire", "Switch it off just for today"], ex: "Frequent tripping is a **fault signal** too. You don't bypass, for any reason." },
-      { q: "After switching off the breaker, what must you do before starting work?", o: ["Verify with a meter that there's no voltage", "Start work right away", "Just ask a colleague if it's fine", "Look at the breaker once more"], ex: "It could be the wrong breaker, or there could be stored energy. **Measure and confirm.**" }
+      { q: "A safety sensor keeps tripping and slows the work down. What's the right thing to do?", o: ["Don't bypass it; find why it trips and tell the person responsible", "Bridge it with a jumper wire just until the job is done", "Turn the sensor's sensitivity down so it trips less", "Press reset every time it trips and keep working"], ex: "Frequent tripping is a **fault signal** too. You don't bypass, for any reason." },
+      { q: "After switching off the breaker, what must you do before starting work?", o: ["Verify with a meter that there's no voltage", "Check that the breaker's lamp is off", "Ask a colleague whether they saw the breaker", "Check that the machine's screen went dark"], ex: "It could be the wrong breaker, or there could be stored energy. **Measure and confirm.**" }
     ],
     mission: "On one machine where you work, find the emergency stop button and check how the machine is started again after releasing it."
   },
@@ -45,7 +45,7 @@ LP.en({
       { q: "What happens when two devices send a message at the same moment?", o: ["The message with the lower ID goes first", "The message with the higher ID goes first", "Both are lost", "The device that was powered on first wins"], ex: "**Lower ID = higher priority.** The loser sends again a moment later." },
       { q: "If just one device on the bus has a different speed (bitrate), communication still works fine.", ex: "That device sees other frames as errors and disturbs the bus. **All must use the same speed.**" },
       { q: "How do you see every frame on the bus on screen?", ex: "`candump` is for watching, `cansend` for sending." },
-      { q: "You measure 120 Ω between CAN_H and CAN_L. What does that mean?", o: ["There's a terminating resistor at one end only", "All is well", "There are three terminating resistors", "The wires are shorted together"], ex: "Normal is 60 Ω. 120 Ω means **one termination is missing or the wire to it is broken**." }
+      { q: "You measure 120 Ω between CAN_H and CAN_L. What does that mean?", o: ["There's a terminating resistor at one end only", "Both ends are terminated (normal)", "There are three terminating resistors", "CAN_H and CAN_L are shorted"], ex: "Normal is 60 Ω. 120 Ω means **one termination is missing or the wire to it is broken**." }
     ],
     mission: "Explain out loud: 'three things to check, in order, when no frames at all appear on a CAN bus.'"
   },
@@ -58,9 +58,9 @@ LP.en({
     ],
     quiz: [
       { q: "What's the order of the scan cycle?", lines: ["Read the inputs", "Run the program", "Write the outputs"], ex: "**Inputs → program → outputs**, and then from the start again." },
-      { q: "A 4–20 mA sensor reads 0 mA. What does that mean?", o: ["The wire is broken or the sensor has failed", "The measured value is 0", "The value is at maximum", "All is well"], ex: "The smallest normal value is 4 mA. **0 mA means there's no signal at all.**" },
+      { q: "A 4–20 mA sensor reads 0 mA. What does that mean?", o: ["The wire is broken or the sensor has failed", "The reading is at the bottom of the range", "The reading is at the top of the range", "The sensor has entered calibration mode"], ex: "The smallest normal value is 4 mA. **0 mA means there's no signal at all.**" },
       { q: "A short 2 ms signal arrives at a PLC whose cycle time is 10 ms. What happens?", o: ["It can be missed", "It's always caught exactly", "The PLC stops", "The output is written twice"], ex: "Inputs are read **once** per cycle. A signal that comes and goes in between isn't seen." },
-      { q: "What is TwinCAT?", o: ["Beckhoff's PC-based PLC software", "A CAN analysis tool", "A Linux distribution", "A robot arm manufacturer"], ex: "It's software that turns a PC into a PLC. It uses EtherCAT as its fieldbus." },
+      { q: "What is TwinCAT?", o: ["Beckhoff's PC-based PLC software", "Siemens' PLC programming tool", "A tool for analysing the CAN bus", "An industrial Linux distribution"], ex: "It's software that turns a PC into a PLC. It uses EtherCAT as its fieldbus." },
       { q: "For a safety function such as the emergency stop, an IF statement in the normal PLC program is enough.", ex: "Safety functions belong to a **safety relay or safety PLC**. A normal program can hang or have bugs." }
     ],
     mission: "Explain the six lines of Structured Text above, one line at a time. What happens when StartButton is pressed while Fault is on?"

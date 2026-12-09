@@ -85,6 +85,21 @@ for (const u of LP.units) {
     if (left.length) errs.push(`${w}: 한국어가 남았어요 → ${left.join(', ')}`);
   }
 }
+/* ---- 정답이 보기 중 혼자 눈에 띄게 길면 안 돼요 (읽지 않고도 맞힐 수 있어서) ---- */
+// 화면에서 보이는 길이: 한글은 영문자보다 넓어서 1.7로 셈. 정답이 다른 보기보다 30% 넘게 길면 오류.
+const vis = s => [...String(s)].reduce((a, c) => a + (/[가-힣]/.test(c) ? 1.7 : 1), 0);
+const longGiveaway = (o, a) => { const L = o.map(vis); if (L[a] <= 14) return false; return L[a] >= 1.3 * Math.max(...L.filter((_, i) => i !== a)); };
+let nMc = 0, nLong = 0;
+for (const u of LP.units) for (const l of u.lessons) l.quiz.forEach((q, i) => {
+  if (q.t !== 'mc' || !Array.isArray(q.o)) return;
+  const tq = ((LP.tr[l.id] || {}).quiz || [])[i] || {};
+  [['', q.o], ['영어판 ', tq.o]].forEach(([tag, o]) => {
+    if (!o) return;
+    if (longGiveaway(o, q.a)) errs.push(`${tag}${l.id} 문제${i}: 정답 보기만 눈에 띄게 길어요. 오답 보기도 비슷한 길이로 써주세요`);
+  });
+  nMc++; const L = q.o.map(vis); if (L[q.a] > Math.max(...L.filter((_, k) => k !== q.a))) nLong++;
+});
 console.log(`월드 ${LP.units.length}개 · 레슨 ${nL}개 · 문제 ${nQ}개 · 영어판 ${Object.keys(LP.tr).length}항목`);
+console.log(`고르기 문제 ${nMc}개 중 정답이 가장 긴 문제 ${nLong}개 (${Math.round(nLong / nMc * 100)}%, 우연이면 약 25%)`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log('문제 없음 ✓');

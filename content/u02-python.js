@@ -12,7 +12,7 @@ LP.unit({
       ],
       quiz: [
         { t: "mc", q: "출력 결과는?", code: "x = 3\nx = x + 2\nprint(x)", o: ["5", "3", "x + 2", "에러"], a: 0, ex: "오른쪽 `x + 2` = 5를 계산해서 다시 x에 넣어요." },
-        { t: "mc", q: "Python에서 `=`의 뜻은?", o: ["오른쪽 값을 왼쪽 변수에 넣는다", "양쪽이 같은지 비교한다", "두 값을 더한다", "변수를 지운다"], a: 0, ex: "비교는 `==`. `=`는 **대입(assignment)**이에요." },
+        { t: "mc", q: "Python에서 `=`의 뜻은?", o: ["오른쪽 값을 왼쪽 변수에 넣는다", "양쪽 값이 같은지 비교한다", "두 값을 더해서 저장한다", "왼쪽 변수를 지우고 새로 만든다"], a: 0, ex: "비교는 `==`. `=`는 **대입(assignment)**이에요." },
         { t: "mc", q: "변수 이름으로 쓸 수 **없는** 것은?", o: ["`2nd_camera`", "`camera_2`", "`_temp`", "`maxSpeed`"], a: 0, ex: "변수 이름은 **숫자로 시작할 수 없어요.**" },
         { t: "mc", q: "출력 결과는?", code: "a = 1\nb = a\na = 5\nprint(b)", o: ["1", "5", "6", "a"], a: 0, ex: "b에는 그 순간 a의 값 1이 들어갔어요. 나중에 a를 바꿔도 b는 1." },
         { t: "tf", q: "`# 속도 설정` 이라고 쓴 줄은 실행될 때 무시된다.", a: true, ex: "`#`부터 줄 끝까지는 **주석**이에요. 사람을 위한 메모." }
@@ -61,7 +61,7 @@ LP.unit({
       quiz: [
         { t: "mc", q: "battery = 30 일 때 출력은?", pre: "battery = 30", code: "if battery > 50:\n    print(\"정상\")\nelif battery > 20:\n    print(\"절약 모드\")\nelse:\n    print(\"충전\")", o: ["절약 모드", "정상", "충전", "절약 모드, 충전"], a: 0, ex: "30 > 50 거짓, 30 > 20 참 → **절약 모드** 하나만." },
         { t: "bug", q: "에러가 나는 줄을 찾아보세요.", lines: ["speed = 3", "if speed > 2", "    print(\"빠름\")"], a: 1, ex: "if 줄 끝에 **콜론 `:`**이 빠졌어요." },
-        { t: "mc", q: "x = 10 일 때 출력되는 줄 수는?", pre: "x = 10", code: "if x > 5:\n    print(\"A\")\nif x > 8:\n    print(\"B\")\nelse:\n    print(\"C\")", o: ["2줄 (A, B)", "1줄 (A)", "3줄", "1줄 (C)"], a: 0, ex: "if가 **두 개 따로** 있어요. 각각 검사해서 A, B 출력." },
+        { t: "mc", q: "x = 10 일 때 출력되는 줄 수는?", pre: "x = 10", code: "if x > 5:\n    print(\"A\")\nif x > 8:\n    print(\"B\")\nelse:\n    print(\"C\")", o: ["2줄 (A, B)", "1줄 (A만)", "3줄 (A, B, C)", "1줄 (C만)"], a: 0, ex: "if가 **두 개 따로** 있어요. 각각 검사해서 A, B 출력." },
         { t: "tf", q: "if-elif-else 묶음에서는 조건이 여러 개 참이어도 하나만 실행된다.", a: true, ex: "위에서부터 **처음 참인 것 하나**만 실행돼요." },
         { t: "order", q: "'거리가 0.5 미만이면 정지, 아니면 전진' 코드를 맞춰보세요.", lines: ["if distance < 0.5:", "    stop()", "else:", "    go_forward()"], ex: "if → 안쪽 → else → 안쪽. 들여쓰기로 묶음을 표현해요." }
       ],
@@ -93,7 +93,7 @@ LP.unit({
       quiz: [
         { t: "mc", q: "출력 결과는?", code: "def double(x):\n    return x * 2\n\nprint(double(5) + 1)", o: ["11", "12", "10", "에러"], a: 0, ex: "double(5) = 10, 10 + 1 = **11**" },
         { t: "mc", q: "함수를 **정의**할 때 쓰는 키워드는?", o: ["def", "func", "function", "fn"], a: 0, ex: "Python은 `def`. C++, JS와 달라요." },
-        { t: "mc", q: "출력 결과는?", code: "def f():\n    print(\"A\")\n\nx = f()\nprint(x)", o: ["A 다음 줄에 None", "A", "None", "에러"], a: 0, ex: "f()가 A를 출력하고, return이 없으니 x는 **None**." },
+        { t: "mc", q: "출력 결과는?", code: "def f():\n    print(\"A\")\n\nx = f()\nprint(x)", o: ["A 다음 줄에 None", "A 한 줄만", "None 한 줄만", "에러 (return 없음)"], a: 0, ex: "f()가 A를 출력하고, return이 없으니 x는 **None**." },
         { t: "order", q: "섭씨→화씨 변환 함수를 완성하세요.", lines: ["def c_to_f(c):", "    f = c * 9 / 5 + 32", "    return f", "print(c_to_f(100))"], ex: "정의 → 계산 → 반환 → 호출." },
         { t: "tf", q: "return을 만나면 함수 안의 나머지 코드는 실행되지 않는다.", a: true, ex: "return은 값을 돌려주며 **함수를 끝내요**." }
       ],

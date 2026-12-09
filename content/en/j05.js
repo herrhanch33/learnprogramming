@@ -9,11 +9,11 @@ LP.en({
       { h: "pathlib and JSON", b: "`Path` is the tool for paths. Join with `/`, test with `.exists()`, search with `.glob(\"*.log\")`.\nConfig files are often **JSON**. `json.load(f)` turns the text in a file into a **dict or list**. The reverse is `json.dump(data, f)`.", code: "import json\nfrom pathlib import Path\n\ncfg = Path(\"config.json\")\ncfg.write_text('{\"robot\": \"r1\", \"limit_c\": 80}')\n\nwith open(cfg) as f:\n    data = json.load(f)      # text → dict\nprint(data[\"limit_c\"] + 5)" }
     ],
     quiz: [
-      { q: "What happens when you open an existing file with `open(path, \"w\")`?", o: ["Its content is erased and written fresh", "New text is added at the end", "You can only read it", "It always raises an error"], ex: "`\"w\"` **overwrites**. To add at the end, use `\"a\"`." },
+      { q: "What happens when you open an existing file with `open(path, \"w\")`?", o: ["Its content is erased and written fresh", "New text is added after the old content", "FileExistsError, because it already exists", "You can both read and write it"], ex: "`\"w\"` **overwrites**. To add at the end, use `\"a\"`." },
       { q: "How do you add one line at the end of a log file?", ex: "`\"a\"` = append. What was there stays, and you write at the end." },
       { q: "What does this print?", ex: "`strip()` removes the newline, and `split(\"=\")` gives `[\"temp\", \"95 WARN\"]`. Slot 1 is `95 WARN`." },
       { q: "If an error happens inside a `with open(...) as f:` block, the file is still closed.", ex: "True. That's why `with` is safer than calling `f.close()` yourself." },
-      { q: "What does `json.load(f)` return?", o: ["A Python dict or list", "Always a single string", "A file path", "A number of bytes"], ex: "A JSON `{}` becomes a dict and `[]` becomes a list, so you can use `data[\"limit_c\"]` right away." }
+      { q: "What does `json.load(f)` return?", o: ["A Python dict or list", "The JSON text as a string", "The open file object itself", "A list of (key, value) tuples"], ex: "A JSON `{}` becomes a dict and `[]` becomes a list, so you can use `data[\"limit_c\"]` right away." }
     ],
     mission: "Write it without AI: a 10-line script that reads a log file line by line and prints how many lines contain `ERROR`."
   },
@@ -29,7 +29,7 @@ LP.en({
       { q: "What does this print?", o: ["no key, then done", "only done", "only no key", "Nothing, it ends with an error"], ex: "The key is missing, so `KeyError` → `no key`. `finally` always runs, so `done` is printed too." },
       { q: "`except: pass` is a good, safe way to handle errors.", ex: "It only **hides** the error. The clue you need to find the cause disappears." },
       { q: "How do you raise an exception for a bad input?", ex: "In Python it's `raise`. (`throw` is the word in C++, Java and JavaScript.)" },
-      { q: "What happens with this code when the file is missing?", o: ["NameError on the last line: rows was never created", "It prints 0", "You see FileNotFoundError", "Nothing happens"], ex: "The real cause (`FileNotFoundError`) was swallowed by `pass`, and **a different error appears on a different line**. That's how swallowing moves you away from the cause." }
+      { q: "What happens with this code when the file is missing?", o: ["NameError on the last line: no rows", "except catches it and it prints 0", "You see FileNotFoundError", "It warns and carries on with an empty list"], ex: "The real cause (`FileNotFoundError`) was swallowed by `pass`, and **a different error appears on a different line**. That's how swallowing moves you away from the cause." }
     ],
     mission: "Find an `except:` or `except Exception:` in your code or in AI-written code and write down what it does inside: handle, log, or swallow."
   },
@@ -42,7 +42,7 @@ LP.en({
     ],
     quiz: [
       { q: "Put the log levels in order, lowest first.", ex: "**DEBUG < INFO < WARNING < ERROR** (< CRITICAL). Only the configured level and above is shown." },
-      { q: "With `level=logging.WARNING`, what is shown?", o: ["Only WARNING and above", "Every level", "Only DEBUG", "Nothing at all"], ex: "Only the configured level **and above**. INFO and DEBUG are filtered out." },
+      { q: "With `level=logging.WARNING`, what is shown?", o: ["Only WARNING and above", "Exactly WARNING, nothing else", "WARNING and everything below it", "Every level except DEBUG"], ex: "Only the configured level **and above**. INFO and DEBUG are filtered out." },
       { q: "How do you record the traceback too, inside an `except` block?", ex: "`log.exception` logs at ERROR level with the message and the **traceback**." },
       { q: "If log files pile up with no size limit, the disk of an embedded board can fill up.", ex: "It's a common field fault. Limit the size (rotate) and delete old files." },
       { q: "Which log message is the most useful?", ex: "It has to say **what failed, on which device, with which value**, so you can narrow the cause from the log alone." }
@@ -59,9 +59,9 @@ LP.en({
     quiz: [
       { q: "What does a `returncode` of 0 mean?", o: ["The command succeeded", "The command failed", "It's still running", "There was no output"], ex: "The Linux convention: **0 = success**, any other number = failure." },
       { q: "How do you get the output as a string instead of bytes?", ex: "Without `text=True`, `stdout` is bytes like `b\"...\"`." },
-      { q: "With `check=True`, what happens when the command fails?", o: ["CalledProcessError is raised", "It quietly returns None", "It retries automatically", "returncode becomes 0"], ex: "It turns a failure **into an exception**, so you can't skip it by forgetting to check." },
+      { q: "With `check=True`, what happens when the command fails?", o: ["CalledProcessError is raised", "Only returncode becomes non-zero", "It prints stderr and carries on", "It runs the same command once more"], ex: "It turns a failure **into an exception**, so you can't skip it by forgetting to check." },
       { q: "It's safe to put user input into an f-string and run it with `shell=True`.", ex: "If the input contains `;` or `&&`, **another command runs too**. Pass a list." },
-      { q: "With `timeout=5`, what happens when the command isn't done in 5 seconds?", o: ["The process is killed and TimeoutExpired is raised", "It keeps waiting until it finishes", "It ends with returncode 0", "Python shuts down"], ex: "Without a timeout, one stuck command holds up the whole script." }
+      { q: "With `timeout=5`, what happens when the command isn't done in 5 seconds?", o: ["The process is killed and TimeoutExpired is raised", "It prints a warning and keeps waiting", "It leaves the process running and returns None", "It quietly finishes with returncode -1"], ex: "Without a timeout, one stuck command holds up the whole script." }
     ],
     mission: "Write it without AI: a function that runs `ping -c 1` with `subprocess.run` and prints 'reachable / not reachable' from the returncode. Add a timeout."
   },
@@ -73,7 +73,7 @@ LP.en({
       { h: "Report the result with the exit code", b: "A script is a command too. When it ends it returns **0 (success)** or **a non-zero number (failure)**.\nWith `sys.exit(main())`, the number `main` returns becomes the exit code.\nThe shell's `&&`, systemd and CI all read this number to decide what happens next.\nThe whole order: **read arguments → set up logging → do the work → exit code**", tip: "If you can write this 20-line skeleton from memory, 'please write a simple script' in an interview starts comfortably." }
     ],
     quiz: [
-      { q: "Why do we write `if __name__ == \"__main__\":`?", o: ["So main doesn't run when another file imports this one", "To make the program faster", "To hide variables", "To stay compatible with Python 2"], ex: "It's true only when run directly. So you can **import the functions and test them**." },
+      { q: "Why do we write `if __name__ == \"__main__\":`?", o: ["So main doesn't run when another file imports it", "So the script can take command-line arguments", "So main's variables don't leak into globals", "So the program returns an exit code at the end"], ex: "It's true only when run directly. So you can **import the functions and test them**." },
       { q: "What is the value of `args.limit`?", o: ["80.0", "None", "\"a.log\"", "It raises an error"], ex: "`--limit` wasn't given, so it's the **default**, 80.0." },
       { q: "An exit code of 0 means failure.", ex: "**0 = success**. A non-zero number means failure." },
       { q: "What's the order of a script skeleton?", lines: ["Read the arguments (argparse)", "Set up logging", "Do the work (inside try)", "Return the exit code"], ex: "**Arguments → logging → work → exit code**. In this order a failure is still recorded, and the caller learns the result." },

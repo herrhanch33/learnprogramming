@@ -26,7 +26,7 @@ LP.en({
     ],
     quiz: [
       { q: "In OpenCV, what color is `(0, 0, 255)`?", o: ["red", "blue", "green", "black"], ex: "It's BGR, so the last 255 is **R (red)**." },
-      { q: "Model results look wrong. The model was trained on RGB. What should you suspect?", o: ["The BGR→RGB conversion is missing", "The file name", "The FPS", "The Git branch"], ex: "Forgetting `cv2.cvtColor(img, cv2.COLOR_BGR2RGB)` is a very common mistake." },
+      { q: "Model results look wrong. The model was trained on RGB. What should you suspect?", o: ["The BGR→RGB conversion is missing", "The image wasn't resized", "Pixels weren't divided by 255", "It wasn't converted to grayscale"], ex: "Forgetting `cv2.cvtColor(img, cv2.COLOR_BGR2RGB)` is a very common mistake." },
       { q: "Result shape of `cv2.resize(img, (320, 240))`?", ex: "resize takes **(width, height)**, but shape is **(height, width, channels)**." },
       { q: "`AttributeError: 'NoneType' object has no attribute 'shape'`. Which line caused it?", ex: "The path was wrong, so imread returned **None**. The error showed up on line 2, but **the cause is line 1**!" },
       { q: "`cv2.rectangle` takes coordinates in (x, y) order.", ex: "Drawing functions use **(x, y)**, array indexing uses **[y, x]**. Don't mix them up!" }
@@ -60,8 +60,8 @@ LP.en({
       { q: "The task that tells you 'where' an object is, with a box?", o: ["Object detection", "Image classification", "Calibration", "Compression"], ex: "**Detection** = what + where." },
       { q: "If two boxes have exactly the same position and size, the IoU is?", ex: "Overlap area = combined area → **1**." },
       { q: "Three overlapping boxes came out for the same person. The step that keeps just one?", ex: "**Non-Maximum Suppression**." },
-      { q: "Two boxes of area 100 overlap by 50. IoU?", o: ["1/3 (about 0.33)", "0.5", "0.25", "1"], ex: "Combined area = 100 + 100 - 50 = 150. 50 / 150 = **1/3**." },
-      { q: "Lowering the confidence threshold from 0.5 to 0.2?", o: ["Finds more, but false positives go up", "False positives go down", "Nothing changes", "Runs twice as fast"], ex: "The bar is looser, so **borderline detections get through** too." }
+      { q: "Two boxes of area 100 overlap by 50. IoU?", o: ["1/3 (about 0.33)", "1/2 (0.5)", "1/4 (0.25)", "1 (identical)"], ex: "Combined area = 100 + 100 - 50 = 150. 50 / 150 = **1/3**." },
+      { q: "Lowering the confidence threshold from 0.5 to 0.2?", o: ["Finds more, but false positives go up", "Finds less, and false positives go down", "Same detections, only lower scores", "The boxes become more accurate"], ex: "The bar is looser, so **borderline detections get through** too." }
     ],
     mission: "In your company's detection code, find out whether boxes are (x1,y1,x2,y2) or (cx,cy,w,h), and what the threshold is."
   },
@@ -75,7 +75,7 @@ LP.en({
     quiz: [
       { q: "It found 8 of 10 people, and also called 2 wrong things people. Recall?", ex: "TP=8, FN=2 → 8 / 10 = **0.8**" },
       { q: "Same situation (TP=8, FP=2). Precision?", ex: "8 / (8 + 2) = **0.8**" },
-      { q: "For a safety robot that must never hit a person, the metric that matters most?", o: ["Recall (don't miss anyone)", "Precision only", "Model file size", "Resolution"], ex: "Misses (FN) are the most dangerous." },
+      { q: "For a safety robot that must never hit a person, the metric that matters most?", o: ["Recall (don't miss anyone)", "Precision (no false alarms)", "FPS (frames per second)", "mAP (mean precision)"], ex: "Misses (FN) are the most dangerous." },
       { q: "If inference takes 40 ms per image, the max FPS is?", ex: "1000 ms / 40 ms = **25 FPS**" },
       { q: "Shrinking a model's numbers from FP32 to INT8 to make it faster is called?", o: ["quantization", "augmentation", "calibration only", "labeling"], ex: "**Quantization**. It trades a little accuracy for a lot of speed." }
     ],
@@ -91,9 +91,9 @@ LP.en({
     quiz: [
       { q: "The function that turns a ROS Image message into an OpenCV array?", ex: "**img**msg **to cv2**." },
       { q: "The encoding for a depth image (mm, 16-bit)?", ex: "16-bit Unsigned, Channel 1." },
-      { q: "Why copy the original header when publishing the processed image?", o: ["To keep the capture time and coordinate frame (frame_id)", "To compress the image", "To change colors", "To make it faster"], ex: "Other nodes need to know **when and in which frame** the data is." },
+      { q: "Why copy the original header when publishing the processed image?", o: ["To keep the capture time and coordinate frame", "To make the message smaller and faster", "So the receiver knows the colour format", "To match the topic name automatically"], ex: "Other nodes need to know **when and in which frame** the data is." },
       { q: "Receiving images as bgr8 is natural when you'll process them with OpenCV.", ex: "OpenCV's default is **BGR**." },
-      { q: "The detection callback is slow and images keep piling up. A good fix?", o: ["Keep the queue small and process only the newest image", "Raise the queue to 10000", "Turn off the camera", "Log more"], ex: "A robot cares about the image **right now**. It's fine to drop old frames." }
+      { q: "The detection callback is slow and images keep piling up. A good fix?", o: ["Keep the queue small and process only the newest image", "Raise the queue to 10000 so nothing is dropped", "Leave the camera FPS as it is and wait", "Add more logging in every callback"], ex: "A robot cares about the image **right now**. It's fine to drop old frames." }
     ],
     mission: "Search your company's camera code for `CvBridge` or `imgmsg_to_cv2` and check which encoding it uses."
   }

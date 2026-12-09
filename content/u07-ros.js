@@ -11,11 +11,11 @@ LP.unit({
         { h: "ROS 2의 특징", b: "ROS 1의 다음 버전. 통신에 **DDS**를 써서 마스터 없이 서로 찾아요.\n배포판(distro) 이름이 있어요: Humble, Jazzy 등 (알파벳 순).\n**워크스페이스(workspace)**: `ros2_ws/src/` 안에 패키지들을 넣고 빌드해요.", tip: "터미널마다 `source /opt/ros/<distro>/setup.bash`를 해야 ros2 명령어가 동작해요. 'ros2: command not found'의 범인!" }
       ],
       quiz: [
-        { t: "mc", q: "ROS의 정체로 가장 알맞은 것은?", o: ["로봇 프로그램끼리 통신하게 해주는 미들웨어와 도구 모음", "Windows 같은 운영체제", "로봇 하드웨어 브랜드", "프로그래밍 언어"], a: 0, ex: "이름은 OS지만 실제로는 **middleware + tools**." },
+        { t: "mc", q: "ROS의 정체로 가장 알맞은 것은?", o: ["로봇 프로그램끼리 통신하게 해주는 미들웨어와 도구", "Windows나 Ubuntu 같은 로봇 전용 운영체제", "로봇 팔과 바퀴를 만드는 하드웨어 브랜드", "로봇을 위해 새로 만든 프로그래밍 언어"], a: 0, ex: "이름은 OS지만 실제로는 **middleware + tools**." },
         { t: "mc", q: "ROS에서 '한 가지 역할을 하는 프로그램' 단위는?", o: ["노드(node)", "토픽(topic)", "패키지(package)", "런치(launch)"], a: 0, ex: "**node**가 실행 단위예요." },
-        { t: "mc", q: "`ros2: command not found`가 나오면 가장 먼저 할 일은?", o: ["ROS 환경 setup.bash를 source 하기", "컴퓨터 포맷", "Python 재설치", "카메라 다시 꽂기"], a: 0, ex: "`source /opt/ros/humble/setup.bash` 같은 명령으로 환경을 불러와요." },
+        { t: "mc", q: "`ros2: command not found`가 나오면 가장 먼저 할 일은?", o: ["ROS 환경 setup.bash를 source 하기", "ROS를 처음부터 다시 설치하기", "Python을 최신 버전으로 올리기", "sudo를 붙여서 한 번 더 실행하기"], a: 0, ex: "`source /opt/ros/humble/setup.bash` 같은 명령으로 환경을 불러와요." },
         { t: "tf", q: "ROS 2 노드는 기능을 잘게 나눌수록 재사용과 디버깅이 쉬워진다.", a: true, ex: "카메라 노드는 그대로 두고 탐지 노드만 바꿔 끼울 수 있어요." },
-        { t: "mc", q: "ROS 2 패키지들을 넣고 빌드하는 폴더 구조는?", o: ["워크스페이스 (ros2_ws/src)", "바탕화면", "/tmp", "다운로드 폴더"], a: 0, ex: "보통 `~/ros2_ws/src/패키지들`." }
+        { t: "mc", q: "ROS 2 패키지들을 넣고 빌드하는 폴더 구조는?", o: ["워크스페이스 (ros2_ws/src)", "홈 폴더 (~/ 바로 아래)", "시스템 폴더 (/opt/ros)", "임시 폴더 (/tmp)"], a: 0, ex: "보통 `~/ros2_ws/src/패키지들`." }
       ],
       mission: "회사 ROS 워크스페이스 폴더를 찾아 `src/` 안에 어떤 패키지들이 있는지 이름을 적어보세요."
     },
@@ -31,7 +31,7 @@ LP.unit({
         { t: "tf", q: "하나의 토픽은 subscriber를 한 개만 가질 수 있다.", a: false, ex: "여러 노드가 같은 토픽을 **동시에** 구독할 수 있어요." },
         { t: "mc", q: "카메라 이미지처럼 계속 흘러가는 데이터에 적합한 통신은?", o: ["토픽", "서비스", "파라미터", "이메일"], a: 0, ex: "연속 스트림 = **토픽**." },
         { t: "mc", q: "토픽 통신의 특징은?", o: ["보내고 끝, 답장 없음", "요청하면 꼭 답장", "한 번만 보낼 수 있음", "파일로만 저장"], a: 0, ex: "**단방향(one-way)**." },
-        { t: "mc", q: "카메라 노드가 `/image_raw`를 발행하지만 탐지 노드가 아무것도 못 받는다. 확인할 것으로 가장 적절한 것은?", o: ["토픽 이름이 정확히 같은지, QoS가 맞는지", "모니터 밝기", "키보드 언어", "Git 브랜치"], a: 0, ex: "이름 오타, 네임스페이스, **QoS 불일치**가 3대 원인이에요." }
+        { t: "mc", q: "카메라 노드가 `/image_raw`를 발행하지만 탐지 노드가 아무것도 못 받는다. 확인할 것으로 가장 적절한 것은?", o: ["토픽 이름이 정확히 같은지, QoS가 맞는지", "카메라 해상도가 너무 높은지", "탐지 노드의 Python 버전이 맞는지", "두 노드가 같은 폴더에 있는지"], a: 0, ex: "이름 오타, 네임스페이스, **QoS 불일치**가 3대 원인이에요." }
       ],
       mission: "`ros2 topic list`로 실행 중인 토픽 목록을 보세요. 이미지 토픽이 있다면 `ros2 topic hz <토픽>`으로 FPS 확인!"
     },
@@ -45,7 +45,7 @@ LP.unit({
       quiz: [
         { t: "mc", q: "카메라 이미지를 담는 표준 메시지 타입은?", o: ["sensor_msgs/msg/Image", "std_msgs/msg/String", "geometry_msgs/msg/Twist", "nav_msgs/msg/Path"], a: 0, ex: "**sensor_msgs**에 센서 관련 메시지들이 있어요." },
         { t: "mc", q: "로봇에게 '앞으로 0.5m/s, 회전 0.2rad/s' 명령을 보낼 때 쓰는 타입은?", o: ["Twist", "Image", "CameraInfo", "String"], a: 0, ex: "**Twist** = linear + angular 속도." },
-        { t: "mc", q: "메시지 header의 `frame_id`가 알려주는 것은?", o: ["데이터가 어느 좌표계 기준인지", "메시지 크기", "보낸 사람 이름", "토픽 개수"], a: 0, ex: "TF와 연결되는 핵심 정보예요." },
+        { t: "mc", q: "메시지 header의 `frame_id`가 알려주는 것은?", o: ["데이터가 어느 좌표계 기준인지", "메시지를 보낸 노드의 이름", "메시지가 만들어진 순서 번호", "메시지가 가는 토픽 이름"], a: 0, ex: "TF와 연결되는 핵심 정보예요." },
         { t: "type", q: "메시지 타입의 구조를 보는 명령어는? (ros2 interface ___ 타입이름)", a: ["show", "ros2 interface show"], ex: "`ros2 interface show sensor_msgs/msg/Image`." },
         { t: "tf", q: "publisher와 subscriber의 메시지 타입이 달라도 자동으로 변환되어 통신된다.", a: false, ex: "타입이 다르면 **연결되지 않아요**." }
       ],
@@ -75,9 +75,9 @@ LP.unit({
         { h: "실행: init → spin → shutdown", b: "`spin`은 '계속 깨어 있으면서 콜백이 오면 처리해'라는 뜻이에요.", code: "def main():\n    rclpy.init()\n    node = Listener()\n    rclpy.spin(node)\n    node.destroy_node()\n    rclpy.shutdown()" }
       ],
       quiz: [
-        { t: "mc", q: "`self.create_timer(0.5, self.tick)`는 tick을 얼마나 자주 부를까요?", o: ["0.5초마다 (2Hz)", "5초마다", "1초에 0.5번", "딱 한 번"], a: 0, ex: "주기 0.5초 = **초당 2번**." },
+        { t: "mc", q: "`self.create_timer(0.5, self.tick)`는 tick을 얼마나 자주 부를까요?", o: ["0.5초마다 (2Hz)", "5초마다 (0.2Hz)", "1초에 0.5번 (2초마다)", "시작할 때 딱 한 번"], a: 0, ex: "주기 0.5초 = **초당 2번**." },
         { t: "mc", q: "subscriber에서 메시지가 도착할 때 자동으로 불리는 함수를 뭐라고 할까요?", o: ["콜백(callback)", "생성자", "메인 함수", "spin"], a: 0, ex: "'오면 **불러줘(call back)**'." },
-        { t: "mc", q: "`rclpy.spin(node)`의 역할은?", o: ["노드를 계속 살려두고 콜백을 처리", "노드를 회전시킨다", "노드를 종료한다", "메시지를 한 번 보낸다"], a: 0, ex: "spin이 없으면 노드가 **바로 끝나버려요**." },
+        { t: "mc", q: "`rclpy.spin(node)`의 역할은?", o: ["노드를 계속 살려두고 콜백을 처리", "노드를 한 번 실행하고 바로 끝냄", "새 스레드에서 노드를 다시 만듦", "타이머를 한 번만 실행시킴"], a: 0, ex: "spin이 없으면 노드가 **바로 끝나버려요**." },
         { t: "order", q: "노드 실행 순서를 맞춰보세요.", lines: ["rclpy.init()", "node = Listener()", "rclpy.spin(node)", "rclpy.shutdown()"], ex: "**init → 노드 생성 → spin → shutdown**." },
         { t: "bug", q: "메시지가 publish되지 않아요. 문제의 줄은?", lines: ["def tick(self):", "    msg = String()", "    msg.data = 'hello'", "    self.pub.publish"], a: 3, ex: "`publish`를 **호출**하지 않았어요. `self.pub.publish(msg)`여야 해요." }
       ],

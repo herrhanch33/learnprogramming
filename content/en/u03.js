@@ -58,8 +58,8 @@ LP.en({
     ],
     quiz: [
       { q: "What error does `print(\"age: \" + 25)` raise?", ex: "You can't `+` a str and an int. Use `str(25)` or an f-string." },
-      { q: "Where should you start reading a traceback?", o: ["The bottom line", "The top line", "The middle", "Anywhere"], ex: "The bottom holds **the error type and the reason**." },
-      { q: "`import cv2` gives `ModuleNotFoundError`. What does it mean?", o: ["The package isn't installed (pip install opencv-python)", "The camera is broken", "There's a typo in the code", "The indentation is wrong"], ex: "Module not found = **not installed, or a different environment**." },
+      { q: "Where should you start reading a traceback?", o: ["The bottom line", "The top line", "The middle line", "The longest line"], ex: "The bottom holds **the error type and the reason**." },
+      { q: "`import cv2` gives `ModuleNotFoundError`. What does it mean?", o: ["The package isn't installed (pip install)", "The camera isn't connected (check USB)", "There's a syntax typo in the code", "Tabs and spaces are mixed in the indentation"], ex: "Module not found = **not installed, or a different environment**." },
       { q: "What happens when you run `prnt(\"hi\")`?", o: ["NameError", "TypeError", "KeyError", "It prints normally"], ex: "There's no name `prnt`. **Typo → NameError**." },
       { q: "Which line gives an `IndentationError`?", ex: "It's in the same block but indented **6 spaces**. It should be 4." }
     ],
@@ -73,9 +73,9 @@ LP.en({
       { h: "Why does it matter?", b: "ROS 2 nodes are built **as classes**!\nWith `class CameraNode(Node):` you **inherit** from the Node class, getting its features and adding only your own.", tip: "`__init__` is the **constructor**, run automatically when the object is created." }
     ],
     quiz: [
-      { q: "Which describes classes and objects correctly?", o: ["A class is a blueprint; an object is the real thing made from it", "They're the same thing", "An object is the blueprint; a class is the real thing", "A class is a kind of variable"], ex: "Cookie cutter (class) → cookie (object)." },
+      { q: "Which describes classes and objects correctly?", o: ["A class is a blueprint; an object is the real thing made from it", "They're two names for exactly the same thing", "An object is the blueprint; a class is made from it", "A class is a kind of variable that holds many values"], ex: "Cookie cutter (class) → cookie (object)." },
       { q: "What does it print?", o: ["2", "0", "1", "Error"], ex: "up() twice → n is **2**." },
-      { q: "When does the `__init__` method run?", o: ["Automatically when the object is created", "When the program ends", "Only when called directly", "When an error occurs"], ex: "It's the **constructor**: it runs the moment you write `Robot(\"R1\")`." },
+      { q: "When does the `__init__` method run?", o: ["Automatically when the object is created", "Automatically when the program ends", "Only when you call it yourself", "Once, when the class is imported"], ex: "It's the **constructor**: it runs the moment you write `Robot(\"R1\")`." },
       { q: "What does `(Node)` mean in `class CameraNode(Node):`?", o: ["It inherits from the Node class", "It takes Node as a parameter", "It imports Node", "It deletes Node"], ex: "**Inheritance**: it gets Node's features." },
       { q: "Inside a method, `self.battery` means that object's own battery.", ex: "For r1.move(), self is r1; for r2.move(), self is r2." }
     ],

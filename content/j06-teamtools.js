@@ -30,7 +30,7 @@ LP.unit({
         { t: "mc", q: "`docker compose up -d` 에서 `-d` 는?", o: ["백그라운드로 띄운다", "삭제한다", "디버그 모드로 띄운다", "데이터베이스만 띄운다"], a: 0, ex: "`-d` = detached. 터미널을 닫아도 계속 돌아요." },
         { t: "mc", q: "Compose 파일에 서비스 `api` 와 `db` 가 있어요. `api` 컨테이너가 DB에 접속할 때 쓰는 호스트 이름은?", o: ["db", "localhost", "postgres:16", "dbdata"], a: 0, ex: "**서비스 이름**이 호스트 이름이에요. `localhost` 는 api 컨테이너 자신이에요." },
         { t: "tf", q: "`depends_on` 만 적으면, DB가 요청을 받을 준비가 될 때까지 기다렸다가 api를 띄운다.", a: false, ex: "**순서만** 정해요. 준비됐는지 보려면 healthcheck 조건을 쓰거나, api가 다시 시도해야 해요." },
-        { t: "mc", q: "옵션 없이 `docker compose down` 을 하면?", o: ["컨테이너와 네트워크는 지워지고, 이름 붙은 볼륨은 남는다", "볼륨까지 모두 지워진다", "컨테이너가 일시 정지만 된다", "이미지가 지워진다"], a: 0, ex: "데이터(볼륨)는 남아요. `down -v` 는 **볼륨도 지우니** 조심해요." },
+        { t: "mc", q: "옵션 없이 `docker compose down` 을 하면?", o: ["컨테이너와 네트워크는 지워지고, 이름 붙은 볼륨은 남는다", "컨테이너, 네트워크, 이름 붙은 볼륨까지 모두 지워진다", "컨테이너는 멈추기만 하고 지워지지 않고 그대로 남는다", "컨테이너와 네트워크, 받아 둔 이미지까지 함께 지워진다"], a: 0, ex: "데이터(볼륨)는 남아요. `down -v` 는 **볼륨도 지우니** 조심해요." },
         { t: "fill", q: "api 서비스의 로그를 계속 따라 보려면?", code: "docker compose ___ -f api", o: ["logs", "ps", "up", "exec"], a: 0, ex: "`logs -f` 의 `-f` 는 follow. 새 줄이 나오는 대로 보여줘요." }
       ],
       mission: "Compose 파일 하나(내 것이나 공개 예시)를 열어서 서비스마다 포트, 볼륨, 재시작 정책을 찾아 읽어보세요."
@@ -60,8 +60,8 @@ LP.unit({
       ],
       quiz: [
         { t: "mc", q: "로봇별 에러 개수를 구하려면?", o: ["GROUP BY robot 과 COUNT(*)", "ORDER BY robot 과 LIMIT", "WHERE robot = COUNT", "JOIN robot ON COUNT"], a: 0, ex: "`GROUP BY` 로 로봇별로 묶고 `COUNT(*)` 로 각 묶음의 행을 세요." },
-        { t: "mc", q: "`WHERE` 와 `HAVING` 의 차이는?", o: ["WHERE 는 묶기 전의 행을, HAVING 은 묶은 뒤의 결과를 거른다", "둘은 완전히 같다", "HAVING 은 정렬할 때 쓴다", "WHERE 는 JOIN 에서만 쓴다"], a: 0, ex: "'에러가 5개 이상인 로봇만'은 **묶어서 센 뒤**에야 알 수 있으니 `HAVING` 이에요." },
-        { t: "mc", q: "`LEFT JOIN` 에서 오른쪽 표에 짝이 없는 왼쪽 행은?", o: ["남고, 오른쪽 열은 NULL 이 된다", "결과에서 빠진다", "에러가 난다", "두 번 나온다"], a: 0, ex: "`LEFT JOIN` 은 왼쪽을 **모두** 남겨요. 그냥 `JOIN` 이면 빠져요." },
+        { t: "mc", q: "`WHERE` 와 `HAVING` 의 차이는?", o: ["WHERE 는 묶기 전의 행을, HAVING 은 묶은 뒤의 결과를 거른다", "HAVING 은 묶기 전의 행을, WHERE 는 묶은 뒤의 결과를 거른다", "WHERE 는 숫자 열에만, HAVING 은 글자 열에만 쓴다", "HAVING 은 WHERE 의 옛날 이름이라 결과가 같다"], a: 0, ex: "'에러가 5개 이상인 로봇만'은 **묶어서 센 뒤**에야 알 수 있으니 `HAVING` 이에요." },
+        { t: "mc", q: "`LEFT JOIN` 에서 오른쪽 표에 짝이 없는 왼쪽 행은?", o: ["남고, 오른쪽 열은 NULL 이 된다", "결과에서 빠진다 (INNER 처럼)", "남고, 오른쪽 열은 0 이 된다", "오른쪽 첫 행과 짝지어진다"], a: 0, ex: "`LEFT JOIN` 은 왼쪽을 **모두** 남겨요. 그냥 `JOIN` 이면 빠져요." },
         { t: "fill", q: "두 표를 잇는 조건을 적는 낱말은?", code: "FROM events e JOIN robots r ___ e.robot_id = r.id", o: ["ON", "BY", "WITH", "AS"], a: 0, ex: "`JOIN ... ON 조건`. 어떤 열이 같을 때 잇는지 적어요." },
         { t: "tf", q: "`COUNT(*)` 는 행의 개수를 센다.", a: true, ex: "맞아요. `GROUP BY` 와 함께 쓰면 묶음마다 세요." }
       ],

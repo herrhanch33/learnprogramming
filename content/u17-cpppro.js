@@ -11,7 +11,7 @@ LP.unit({
         { h: "ROS 2에서 자주 보는 모양", code: "auto node = std::make_shared<CaptureNode>();\nrclcpp::spin(node);\n\nvoid cb(const sensor_msgs::msg::Image::SharedPtr msg);", b: "ROS 2 C++ 코드에는 `shared_ptr`가 아주 많아요. `SharedPtr`는 `std::shared_ptr<...>`의 별명이에요.", tip: "새 코드에서 `new`/`delete`를 직접 쓰고 있다면 한 번 의심해봐요." }
       ],
       quiz: [
-        { t: "mc", q: "RAII의 핵심 아이디어는?", o: ["자원을 객체에 맡겨 범위를 벗어나면 자동 정리", "모든 변수를 전역으로", "메모리를 직접 계산", "예외를 쓰지 않기"], a: 0, ex: "소멸자가 **자동으로** 불리는 걸 이용해요." },
+        { t: "mc", q: "RAII의 핵심 아이디어는?", o: ["자원을 객체에 맡겨 범위를 벗어나면 자동 정리", "모든 자원을 전역 변수에 모아 한 번에 정리", "new로 만든 것은 직접 delete로 정리", "예외 대신 에러 코드로 정리 순서를 관리"], a: 0, ex: "소멸자가 **자동으로** 불리는 걸 이용해요." },
         { t: "bug", q: "이 함수는 메모리가 새요. 문제의 줄은?", lines: ["void process() {", "    Frame* f = new Frame(640, 480);", "    if (!f->valid()) return;", "    use(f);", "    delete f;", "}"], a: 2, ex: "중간에 `return`하면 `delete`까지 못 가요. `auto f = std::make_unique<Frame>(640, 480);`이면 어디서 나가든 정리돼요." },
         { t: "mc", q: "주인이 한 명뿐인 자원에 가장 알맞은 것은?", o: ["std::unique_ptr", "std::shared_ptr", "날 포인터 + delete", "전역 변수"], a: 0, ex: "**unique_ptr**는 복사할 수 없고, 넘기려면 `std::move`해요." },
         { t: "tf", q: "`shared_ptr`는 그것을 가리키는 마지막 shared_ptr가 사라질 때 객체를 정리한다.", a: true, ex: "참조 횟수(reference count)가 0이 되면 정리돼요." },
@@ -30,7 +30,7 @@ LP.unit({
         { t: "mc", q: "큰 이미지를 읽기만 하는 함수의 인자로 가장 좋은 것은?", o: ["const Frame&", "Frame", "Frame*", "Frame&&"], a: 0, ex: "**복사 없이, 바꾸지 않겠다는 약속**까지." },
         { t: "tf", q: "`std::move(f)` 후에도 f를 예전처럼 마음껏 써도 된다.", a: false, ex: "옮겨진 뒤의 f는 **비어 있을 수 있는 상태**예요. 새 값을 넣기 전엔 쓰지 않아요." },
         { t: "bug", q: "컴파일 에러가 나는 줄은?", lines: ["void log(const Frame& f) {", "    std::cout << f.width();", "    f.clear();", "}"], a: 2, ex: "const 참조로 받았는데 **바꾸려고** 해서 컴파일러가 막아요. 좋은 일이에요!" },
-        { t: "mc", q: "`double maxTemp() const;`에서 끝의 const의 뜻은?", o: ["이 함수는 객체의 멤버를 바꾸지 않는다", "반환값을 바꿀 수 없다", "함수를 한 번만 부를 수 있다", "인자가 상수다"], a: 0, ex: "const 객체에서도 부를 수 있는 '읽기 전용' 함수가 돼요." },
+        { t: "mc", q: "`double maxTemp() const;`에서 끝의 const의 뜻은?", o: ["이 함수는 객체의 멤버를 바꾸지 않는다", "이 함수가 돌려준 값은 바꿀 수 없다", "이 함수는 컴파일할 때 계산된다", "이 함수의 인자는 모두 상수여야 한다"], a: 0, ex: "const 객체에서도 부를 수 있는 '읽기 전용' 함수가 돼요." },
         { t: "fill", q: "더 이상 안 쓸 큰 객체를 복사 없이 넘기려면 `std::___(obj)`.", o: ["move", "copy", "ref", "swap"], a: 0, ex: "**이동(move)**은 내부 메모리를 넘겨줘요." }
       ],
       mission: "회사 C++ 코드에서 큰 객체(이미지, 벡터)를 값으로 받는 함수를 하나 찾아 const 참조로 바꿔도 되는지 판단해보세요."
@@ -45,9 +45,9 @@ LP.unit({
       quiz: [
         { t: "mc", q: "두 스레드가 락 없이 같은 카운터를 ++ 해서 결과가 가끔 틀려요. 이 버그의 이름은?", o: ["데이터 레이스", "메모리 누수", "QoS 불일치", "과적합"], a: 0, ex: "동시에 읽고-더하고-쓰다가 **서로 덮어써요**." },
         { t: "tf", q: "`lock_guard`를 쓰면 함수 중간에 return해도 mutex가 자동으로 풀린다.", a: true, ex: "RAII라서 범위를 벗어날 때 **소멸자가 unlock**해요." },
-        { t: "mc", q: "스레드 A: m1→m2 순서, 스레드 B: m2→m1 순서로 잠가요. 생길 수 있는 문제는?", o: ["교착 상태 (deadlock)", "메모리 누수", "더 빨라짐", "아무 문제 없음"], a: 0, ex: "서로 상대 열쇠를 기다려요. **같은 순서**로 잡아야 해요." },
+        { t: "mc", q: "스레드 A: m1→m2 순서, 스레드 B: m2→m1 순서로 잠가요. 생길 수 있는 문제는?", o: ["교착 상태 (deadlock)", "메모리 누수 (leak)", "경쟁 상태 (data race)", "스택 오버플로"], a: 0, ex: "서로 상대 열쇠를 기다려요. **같은 순서**로 잡아야 해요." },
         { t: "bug", q: "이 코드는 가끔 이상한 값을 저장해요. 락이 빠져서 문제인 줄은?", lines: ["std::mutex m;", "void writer(double t) {", "    std::lock_guard<std::mutex> l(m);", "    temp = t;", "}", "double reader() {", "    return temp;", "}"], a: 6, ex: "읽는 쪽도 **같은 mutex로** 잠가야 해요. 쓰는 쪽만 잠그면 안전하지 않아요." },
-        { t: "mc", q: "락을 잡은 상태에서 피해야 할 일은?", o: ["파일 쓰기나 네트워크처럼 오래 걸리는 일", "변수 하나 복사", "정수 더하기", "포인터 비교"], a: 0, ex: "다른 스레드가 **오래 기다리게** 돼요. 필요한 값만 복사하고 락을 풀어요." }
+        { t: "mc", q: "락을 잡은 상태에서 피해야 할 일은?", o: ["파일 쓰기나 네트워크처럼 오래 걸리는 일", "공유 변수 하나를 읽어서 복사하기", "공유 카운터를 1 늘리기", "공유 큐에서 항목 하나 꺼내기"], a: 0, ex: "다른 스레드가 **오래 기다리게** 돼요. 필요한 값만 복사하고 락을 풀어요." }
       ],
       mission: "회사 코드에서 `std::mutex`나 `lock_guard`를 검색해, 그 락이 무엇(어떤 변수)을 지키는지 한 줄씩 적어보세요."
     },
@@ -59,7 +59,7 @@ LP.unit({
         { h: "Debug와 Release", b: "**Debug**(`-O0 -g`): 느리지만 디버거로 한 줄씩 볼 수 있어요.\n**Release**(`-O2`/`-O3`): 최적화돼서 빨라요. 현장 성능은 Release로 재요.\n`colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release`\n이상한 메모리 버그는 `-fsanitize=address`로 빌드하면 위치를 알려줘요." }
       ],
       quiz: [
-        { t: "mc", q: "`undefined reference to Thermal::start()` 에러가 났어요. 어떤 종류의 에러일까요?", o: ["링크 에러 (구현을 못 찾음)", "문법 에러", "런타임 크래시", "QoS 에러"], a: 0, ex: "선언은 있지만 **실제 구현**이 링크되지 않았어요. thermal.cpp가 빌드에 빠졌는지 봐요." },
+        { t: "mc", q: "`undefined reference to Thermal::start()` 에러가 났어요. 어떤 종류의 에러일까요?", o: ["링크 에러 (구현을 못 찾음)", "문법 에러 (컴파일 단계)", "런타임 크래시 (실행 중)", "헤더 에러 (include 못 찾음)"], a: 0, ex: "선언은 있지만 **실제 구현**이 링크되지 않았어요. thermal.cpp가 빌드에 빠졌는지 봐요." },
         { t: "tf", q: "빌드 에러가 50줄 나오면 맨 아래 에러부터 고치는 게 빠르다.", a: false, ex: "**첫 번째 에러**부터. 나머지는 대개 그 여파예요." },
         { t: "fill", q: "OpenCV를 내 실행 파일에 연결: `___(capture PRIVATE ${OpenCV_LIBS})`", o: ["target_link_libraries", "add_executable", "find_package", "include_directories"], a: 0, ex: "`find_package`로 찾고, `target_link_libraries`로 **연결**해요." },
         { t: "mc", q: "현장 성능(FPS)을 잴 때 알맞은 빌드는?", o: ["Release", "Debug", "아무거나 같음", "sanitizer 빌드"], a: 0, ex: "Debug는 최적화가 꺼져 몇 배 느릴 수 있어요." },

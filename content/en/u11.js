@@ -45,7 +45,7 @@ LP.en({
       { q: "What does it print?", ex: "With maxlen=2, the 5 gets pushed out, leaving [6, 7]. `d[0]` is 6." },
       { q: "Popping from a stack returns the value that was pushed first.", ex: "A stack returns **the last one pushed** (LIFO)." },
       { q: "Push A, B, C onto a stack, then pop three times. In what order do they come out?", ex: "C, the last one in, comes out first." },
-      { q: "Why is `deque.popleft()` better than `list.pop(0)` for a queue?", o: ["It's O(1), so it stays fast with lots of data", "It holds more items", "It sorts automatically", "It creates a thread"], ex: "Removing from the front of a list shifts everything: O(n)." }
+      { q: "Why is `deque.popleft()` better than `list.pop(0)` for a queue?", o: ["It's O(1), so it stays fast with lots of data", "It can hold more items than a list", "It keeps items sorted automatically", "It lets several threads use it at once"], ex: "Removing from the front of a list shifts everything: O(n)." }
     ],
     mission: "Write a function that keeps a moving average of the last 10 sensor values using `deque(maxlen=10)`."
   },
@@ -61,7 +61,7 @@ LP.en({
       { q: "BFS uses a ___, while DFS uses a stack (or recursion).", o: ["queue", "hash", "heap", "tree"], ex: "Wide = queue, deep = stack." },
       { q: "Using straight-line distance as the A* heuristic still finds a shortest path.", ex: "Straight-line distance is never longer than the real path (an admissible heuristic)." },
       { q: "This BFS never ends on a graph with cycles. Which line is the problem?", ex: "Without recording visited nodes (`seen`), it keeps adding A→B→A→B… forever. Check `if nxt not in seen:` before appending." },
-      { q: "What does Dijkstra use to pick the next node quickly?", o: ["Priority queue (heapq)", "Stack", "set", "String"], ex: "It pops the cheapest node in O(log n)." }
+      { q: "What does Dijkstra use to pick the next node quickly?", o: ["Priority queue (heapq)", "Stack (list.pop())", "Queue (deque.popleft)", "Set (visited nodes)"], ex: "It pops the cheapest node in O(log n)." }
     ],
     mission: "Draw 6 waypoints from your site (or home) as a graph on paper and run BFS by hand to find the shortest path."
   }

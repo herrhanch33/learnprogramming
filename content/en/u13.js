@@ -9,7 +9,7 @@ LP.en({
       { h: "Matching it in code", b: "When subscribing to sensor topics, matching the **sensor data profile** is the safe choice.\nTopics published once, like `/map`, are `TRANSIENT_LOCAL`, so nodes started later still get them." }
     ],
     quiz: [
-      { q: "`ros2 topic list` shows the camera topic, but your node never receives a message. What do you suspect first?", o: ["QoS mismatch (BEST_EFFORT vs RELIABLE)", "Typo in the topic name", "Slow CPU", "Not written in C++"], ex: "If the topic is listed, the name is probably right. Compare **QoS** with `ros2 topic info -v`." },
+      { q: "`ros2 topic list` shows the camera topic, but your node never receives a message. What do you suspect first?", o: ["QoS mismatch (BEST_EFFORT vs RELIABLE)", "A typo in the topic name (upper/lower case)", "The node's CPU is too busy to receive", "The two sides use different ROS_DOMAIN_IDs"], ex: "If the topic is listed, the name is probably right. Compare **QoS** with `ros2 topic info -v`." },
       { q: "A BEST_EFFORT publisher connects to a RELIABLE subscriber.", ex: "If the subscriber demands a stronger promise, **they don't connect**. The reverse (RELIABLE publisher, BEST_EFFORT subscriber) works." },
       { q: "Which Durability lets a node started later still get the last map?", ex: "With TRANSIENT_LOCAL the publisher **keeps the last value** and hands it to new subscribers." },
       { q: "The rclpy profile for sensor topics: `qos_profile_sensor___`", ex: "`qos_profile_sensor_data`: BEST_EFFORT with a small depth." },
@@ -28,7 +28,7 @@ LP.en({
       { q: "A camera is fixed to the robot body. The transform between them is…", o: ["a static transform", "odometry computed every frame", "a QoS profile", "a launch parameter"], ex: "If it never changes, announce it once as **static**." },
       { q: "Order a typical tf tree from top to bottom", ex: "World → odometry → robot body → sensor." },
       { q: "In ROS, the z axis of a camera optical frame points where the camera looks.", ex: "Optical frames are z forward, x right, y down. That's why `camera_link` and `camera_optical_frame` both exist." },
-      { q: "A common cause of 'Lookup would require extrapolation into the future'?", o: ["tf timestamps don't match the data time", "Low disk", "QoS is RELIABLE", "Python version"], ex: "There's no tf yet for the requested time. Check clock sync, `use_sim_time` and latency." },
+      { q: "A common cause of 'Lookup would require extrapolation into the future'?", o: ["tf timestamps don't match the data time", "A frame is missing from the tf tree", "QoS is set to RELIABLE", "The two nodes run different ROS versions"], ex: "There's no tf yet for the requested time. Check clock sync, `use_sim_time` and latency." },
       { q: "The tool that prints the transform between two frames live: `ros2 run tf2_ros ___ base_link camera_link`", ex: "`tf2_echo` keeps showing translation and rotation." }
     ],
     mission: "Generate your work robot's tf tree with `view_frames` and count how many sensor frames it has."
@@ -41,7 +41,7 @@ LP.en({
       { h: "Inspect and change them live", b: "Values changed in the field are lost on restart. Save good ones with `dump` and put them in the YAML." }
     ],
     quiz: [
-      { q: "You rebuild every time you change a temperature threshold. A better way?", o: ["Make it a ROS parameter managed in YAML", "Write it in a comment", "export an environment variable every time", "A separate node per value"], ex: "**Parameters** change without a build, and even at runtime with `ros2 param set`." },
+      { q: "You rebuild every time you change a temperature threshold. A better way?", o: ["Make it a ROS parameter managed in YAML", "Move it to a constants file and rebuild", "export an environment variable every time", "Make a separate node for each value"], ex: "**Parameters** change without a build, and even at runtime with `ros2 param set`." },
       { q: "A value changed with `ros2 param set` survives a node restart.", ex: "It only changes in memory. Save it with `param dump` and put it in the YAML." },
       { q: "Connecting the node's `image` topic to `/thermal/image` is done with launch ___.", ex: "The code stays the same; only **the wiring** changes." },
       { q: "With this YAML the node can't read fps. Which line is wrong?", ex: "ROS 2 parameter YAML needs `ros__parameters:` (with **two** underscores)." },
@@ -57,11 +57,11 @@ LP.en({
       { h: "Time when replaying", b: "When you replay a bag, the data's timestamps are **in the past**. If nodes use the current clock, tf won't line up.\nSo publish the bag's clock with `--clock` and run nodes with `use_sim_time:=true` to follow it.", tip: "If you don't record `/tf_static` too, sensor frames vanish on replay." }
     ],
     quiz: [
-      { q: "A detection error only happens in the field and you want to study it repeatedly at the office. Best approach?", o: ["Record a rosbag in the field and replay it", "Take photos on site", "Copy logs by hand", "Keep changing code and revisiting the site"], ex: "A bag gives you **the same input** as many times as you like." },
+      { q: "A detection error only happens in the field and you want to study it repeatedly at the office. Best approach?", o: ["Record a rosbag in the field and replay it", "Bring back screenshots of the screen from site", "Copy the field log files back and read them", "Log in remotely and fix it live on site"], ex: "A bag gives you **the same input** as many times as you like." },
       { q: "Measure a topic's actual rate: `ros2 topic ___ /thermal/image`", ex: "`hz` also shows the jitter (std dev)." },
       { q: "When replaying with --clock, nodes started with use_sim_time:=true follow the bag's time.", ex: "They follow the `/clock` topic, so tf and data timestamps match." },
       { q: "Replaying this bag gives 'can't transform camera' errors. Which line relates to what's missing?", ex: "`/tf_static` is missing. **Fixed transforms** like body↔camera live there." },
-      { q: "What does `ros2 bag info` tell you?", o: ["Duration, message count and type per topic", "Node CPU usage", "Why QoS mismatches", "Camera calibration"], ex: "It shows **what and how much** is inside before you open it." }
+      { q: "What does `ros2 bag info` tell you?", o: ["Duration, message count and type per topic", "CPU usage of each node while recording", "Why messages arrived late, and QoS", "Camera calibration and the tf tree"], ex: "It shows **what and how much** is inside before you open it." }
     ],
     mission: "On your next field visit, record a 1-minute bag, check per-topic message counts with `ros2 bag info`, and work out the camera's Hz."
   }

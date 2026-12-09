@@ -9,10 +9,10 @@ LP.en({
       { h: "Computers can't read between the lines", b: "People understand 'boil it for a bit', but a computer does **only exactly what's written**.\nSo programming is practice in breaking things down without ambiguity.\nChange the order and you change the result." }
     ],
     quiz: [
-      { q: "Which best describes an **algorithm**?", o: ["A step-by-step method for solving a problem", "The name of a computer part", "A kind of programming language", "An internet address"], ex: "An algorithm is a **procedure** for solving a problem. It exists independently of any language or hardware." },
+      { q: "Which best describes an **algorithm**?", o: ["A step-by-step method for solving a problem", "The names of the parts inside a computer", "A particular kind of programming language", "The internet address of a website"], ex: "An algorithm is a **procedure** for solving a problem. It exists independently of any language or hardware." },
       { q: "Computers understand vague instructions like 'roughly' or 'figure it out' the way people do.", ex: "Computers carry out **only exactly what's written**, so you must break instructions into small, precise steps." },
       { q: "Put the steps for a robot picking up a cup in order.", lines: ["Find the cup with the camera", "Reach the arm toward the cup", "Close the gripper", "Lift the arm"], ex: "See → approach → grab → lift. Swap any one step and it fails." },
-      { q: "By default, in what order do a program's instructions run?", o: ["Top to bottom, one after another", "Bottom to top", "Randomly", "Shortest first"], ex: "The default is **sequential execution**. Conditionals and loops change the flow (World 2)." },
+      { q: "By default, in what order do a program's instructions run?", o: ["Top to bottom, one after another", "Bottom to top, in reverse", "In no fixed order, randomly", "The shortest commands first"], ex: "The default is **sequential execution**. Conditionals and loops change the flow (World 2)." },
       { q: "There is exactly one algorithm for any given problem.", ex: "There can be many, compared by **speed and accuracy**." }
     ],
     mission: "Write your morning routine as 10 or fewer steps a robot could follow. If a word is vague, break it down further."
@@ -25,7 +25,7 @@ LP.en({
       { h: "Data flows along", b: "Both input and output are **data**.\nOne program's output can be another program's input.\nExample: the camera driver's output (images) → the person-detection AI's input." }
     ],
     quiz: [
-      { q: "In a robot vacuum, which is an **input**?", o: ["The bumper sensor signal when it hits a wall", "The wheel motors turning", "The 'cleaning done' sound", "Driving back to the charger"], ex: "Sensor signals are input; motors and sounds are output." },
+      { q: "In a robot vacuum, which is an **input**?", o: ["The bumper sensor signal when it hits a wall", "The wheel motors turning forward", "The beep that says cleaning is done", "Driving back to the charger by itself"], ex: "Sensor signals are input; motors and sounds are output." },
       { q: "Put one pass of a robot's loop in order.", lines: ["Sense: read the surroundings with sensors", "Plan: decide where to go", "Act: move the motors"], ex: "**Sense → Plan → Act**, then back to Sense again." },
       { q: "One program's output can be another program's input.", ex: "Robot software is built from these connections. ROS 2 is a tool for exactly that." },
       { q: "Camera → person-finding AI → warning beep. The person-finding AI is the…", o: ["process", "input", "output", "storage"], ex: "The part that takes the image and decides is the **process**." },
@@ -61,7 +61,7 @@ LP.en({
       { q: "Which device is especially good at AI models and image processing?", o: ["GPU", "Keyboard", "SSD", "Network card"], ex: "GPUs excel at **parallel** computing." },
       { q: "When a program runs, it is loaded from storage into RAM.", ex: "The CPU quickly reads and runs what's in RAM." },
       { q: "In the kitchen analogy, who is the cook?", o: ["CPU", "RAM", "SSD", "Monitor"], ex: "The CPU does the actual work (computing)." },
-      { q: "A robot PC shows 'Out of Memory'. What do you suspect first?", o: ["Not enough RAM (or GPU memory)", "Broken keyboard", "Internet is down", "Low monitor resolution"], ex: "Large images or large AI models can run out of memory." }
+      { q: "A robot PC shows 'Out of Memory'. What do you suspect first?", o: ["Not enough RAM (or GPU memory)", "The SSD storage is completely full", "The internet connection dropped", "The CPU clock speed is too low"], ex: "Large images or large AI models can run out of memory." }
     ],
     mission: "Check your PC's (or robot PC's) CPU, RAM size and GPU name. On Linux: `free -h`, `nproc`, `nvidia-smi`."
   },
@@ -76,7 +76,7 @@ LP.en({
       { q: "Which approach translates everything ahead of time into an executable?", o: ["Compiling", "Interpreting", "Downloading", "Compressing"], ex: "For C++, a **compiler** produces the executable." },
       { q: "Which language is mainly used for code that must be **very fast**, like camera drivers?", o: ["C++", "HTML", "Excel", "Markdown"], ex: "C++ runs fast, close to the hardware." },
       { q: "With Python, it's easy to edit code and run it right away.", ex: "It's interpreted, so it runs with no compile step." },
-      { q: "Which language does the CPU understand directly?", o: ["Machine code (0s and 1s)", "Python", "C++", "Korean"], ex: "Every language is ultimately turned into **machine code** to run." },
+      { q: "Which language does the CPU understand directly?", o: ["Machine code (0s and 1s)", "Python source code", "C++ source code", "Assembly language text"], ex: "Every language is ultimately turned into **machine code** to run." },
       { q: "What's the ROS 2 library for Python called?", ex: "**rcl + py** = Python, **rcl + cpp** = C++." }
     ],
     mission: "Find where the `.py` files and the `.cpp` files live in your work code repository. How are their roles divided?"

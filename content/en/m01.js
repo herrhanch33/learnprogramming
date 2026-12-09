@@ -12,7 +12,7 @@ LP.en({
       { q: "What is (1, 2) · (3, 4)?", ex: "1×3 + 2×4 = **11**." },
       { q: "If the dot product of two non-zero vectors is 0, then…", o: ["they are perpendicular", "they point the same way", "they have the same length", "they point in opposite directions"], ex: "cos 90° = 0. A dot product of 0 means **perpendicular**." },
       { q: "What is the length of the vector (6, 8)?", ex: "√(36 + 64) = √100 = **10**." },
-      { q: "Two embeddings have a cosine similarity close to 1. That means…", o: ["they point in almost the same direction (similar)", "they have almost the same length", "they are perpendicular", "they add up to zero"], ex: "Cosine similarity looks at **direction** only. Length doesn't matter." },
+      { q: "Two embeddings have a cosine similarity close to 1. That means…", o: ["they point in almost the same direction", "they have almost the same length", "they are perpendicular (unrelated)", "they point in opposite directions"], ex: "Cosine similarity looks at **direction** only. Length doesn't matter." },
       { q: "The robot's forward direction is f = (1, 0), and the vector from robot to goal is g = (-2, 1). What does f·g tell you?", o: ["The goal is behind the robot", "The goal is in front of the robot", "The goal is exactly to the side", "The goal is 2 m away"], ex: "f·g = 1×(-2) + 0×1 = **-2**. Negative means the angle is more than 90° → behind." }
     ],
     mission: "In the Python playground, write a function for the cosine similarity of two vectors. (1,0) and (0,1) should give 0; (1,1) and (2,2) should give 1."
@@ -44,7 +44,7 @@ LP.en({
       { q: "What is the determinant of [[3, 1], [2, 4]]?", ex: "3×4 − 1×2 = **10**." },
       { q: "A matrix whose determinant is 0…", o: ["has no inverse", "is the identity matrix", "is a rotation matrix", "is its own inverse"], ex: "It squashes area to 0, so it **can't be undone**." },
       { q: "T converts coordinates from the base frame to the camera frame. What does T⁻¹ do?", o: ["Converts from the camera frame to the base frame", "Converts from the base frame to the map frame", "Doubles the coordinates", "Nothing"], ex: "The inverse is the transform in the **opposite direction**." },
-      { q: "Which method fits one line to 100 noisy measurements?", o: ["Least squares", "Computing the determinant", "Multiplying by the identity", "Connecting the first two points"], ex: "No line passes through every point, so you find the one with **the smallest sum of squared errors**." },
+      { q: "Which method fits one line to 100 noisy measurements?", o: ["Least squares", "Computing the determinant", "Eigenvalue decomposition", "Joining the two end points"], ex: "No line passes through every point, so you find the one with **the smallest sum of squared errors**." },
       { q: "The determinant of a rotation matrix is 1 (it doesn't change area).", ex: "A rotation keeps shape and size and only changes direction." }
     ],
     mission: "In the Python playground, write a 2×2 determinant function and test it on [[1, 2], [3, 4]]. (You should get -2.)"

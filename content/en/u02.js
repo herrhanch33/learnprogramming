@@ -10,7 +10,7 @@ LP.en({
     ],
     quiz: [
       { q: "What does it print?", o: ["5", "3", "x + 2", "Error"], ex: "It computes the right side `x + 2` = 5 and stores it back in x." },
-      { q: "What does `=` mean in Python?", o: ["Put the right value into the left variable", "Check whether both sides are equal", "Add two values", "Delete a variable"], ex: "Comparison is `==`. `=` is **assignment**." },
+      { q: "What does `=` mean in Python?", o: ["Put the right value into the left variable", "Check whether both sides are equal", "Add the two values and keep the sum", "Delete the left variable and make a new one"], ex: "Comparison is `==`. `=` is **assignment**." },
       { q: "Which one **can't** be a variable name?", ex: "Variable names **can't start with a digit.**" },
       { q: "What does it print?", ex: "b got a's value at that moment, 1. Changing a later doesn't change b." },
       { q: "A line written as `# set speed` is ignored when the code runs.", ex: "From `#` to the end of the line is a **comment**: a note for humans." }
@@ -59,7 +59,7 @@ LP.en({
     quiz: [
       { q: "With battery = 30, what's printed?", code: "if battery > 50:\n    print(\"normal\")\nelif battery > 20:\n    print(\"power saving\")\nelse:\n    print(\"charge\")", o: ["power saving", "normal", "charge", "power saving, charge"], ex: "30 > 50 is false, 30 > 20 is true → only **power saving**." },
       { q: "Find the line that causes an error.", lines: ["speed = 3", "if speed > 2", "    print(\"fast\")"], ex: "The **colon `:`** is missing at the end of the if line." },
-      { q: "With x = 10, how many lines are printed?", o: ["2 lines (A, B)", "1 line (A)", "3 lines", "1 line (C)"], ex: "There are **two separate** ifs. Each is checked, printing A and B." },
+      { q: "With x = 10, how many lines are printed?", o: ["2 lines (A, B)", "1 line (A only)", "3 lines (A, B, C)", "1 line (C only)"], ex: "There are **two separate** ifs. Each is checked, printing A and B." },
       { q: "In an if-elif-else chain, only one branch runs even if several conditions are true.", ex: "Only **the first true one**, checked from the top, runs." },
       { q: "Build 'if distance is under 0.5, stop; otherwise go forward'.", ex: "if → its body → else → its body. Indentation shows the grouping." }
     ],
@@ -91,7 +91,7 @@ LP.en({
     quiz: [
       { q: "What does it print?", o: ["11", "12", "10", "Error"], ex: "double(5) = 10, and 10 + 1 = **11**." },
       { q: "Which keyword **defines** a function?", ex: "Python uses `def`, unlike C++ or JS." },
-      { q: "What does it print?", o: ["A, then None on the next line", "A", "None", "Error"], ex: "f() prints A, and with no return, x is **None**." },
+      { q: "What does it print?", o: ["A, then None on the next line", "Only A, on a single line", "Only None, on a single line", "An error, because there's no return"], ex: "f() prints A, and with no return, x is **None**." },
       { q: "Complete the Celsius→Fahrenheit function.", ex: "Define → compute → return → call." },
       { q: "Once return is reached, the rest of the function doesn't run.", ex: "return hands back a value and **ends the function**." }
     ],

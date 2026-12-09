@@ -9,11 +9,11 @@ LP.en({
       { h: "Always compare after exporting", b: "Feed the same input to PyTorch and to ONNX Runtime and check **the outputs are nearly identical**. If they differ here, no amount of fixing on the board will help.", code: "import onnxruntime as ort, numpy as np\nsess = ort.InferenceSession(\"det.onnx\")\nout = sess.run(None, {\"images\": dummy.numpy()})[0]\nprint(np.abs(out - model(dummy).detach().numpy()).max())  # should be tiny" }
     ],
     quiz: [
-      { q: "What best describes ONNX's role?", o: ["An intermediate model format many runtimes can read", "A new training algorithm", "A camera driver", "A label format"], ex: "It's the **common language** between training tools like PyTorch and chip-specific runtimes." },
+      { q: "What best describes ONNX's role?", o: ["A model format many runtimes can read", "An algorithm that trains models faster", "A driver that unlocks the board's NPU", "A file format for training labels"], ex: "It's the **common language** between training tools like PyTorch and chip-specific runtimes." },
       { q: "Skipping `model.eval()` before exporting to ONNX always gives the same result.", ex: "If dropout and batch norm are exported in training mode, results differ. Call **eval()** first." },
-      { q: "What should you verify right after exporting?", o: ["PyTorch and ONNX give nearly the same output for the same input", "Put it on the board and test on site", "Only check the file size", "Retrain the model"], ex: "Then if something breaks later, you know **which step** caused it." },
+      { q: "What should you verify right after exporting?", o: ["Compare PyTorch and ONNX outputs on the same input", "Put it on the board and try it on site", "Check that the exported file got smaller", "Retrain the model in the ONNX format"], ex: "Then if something breaks later, you know **which step** caused it." },
       { q: "If the input image size can change, pass ___ when exporting.", ex: "It tells the exporter which axes (batch, height, width) can vary." },
-      { q: "The board's runtime says 'Unsupported opset'. What do you try first?", o: ["Re-export with an opset_version the runtime supports", "Uninstall the GPU driver", "Collect more data", "Rewrite the model in C++"], ex: "opset is the operator version. Match **what the runtime knows**." }
+      { q: "The board's runtime says 'Unsupported opset'. What do you try first?", o: ["Re-export with an opset_version the runtime supports", "Remove the runtime and try running on the CPU only", "Quantize the model to INT8 and upload it again", "Rewrite the model architecture in C++ from scratch"], ex: "opset is the operator version. Match **what the runtime knows**." }
     ],
     mission: "Export a small torchvision model (e.g. mobilenet_v3_small) to ONNX and print the max difference between PyTorch and ONNX Runtime outputs."
   },
@@ -27,7 +27,7 @@ LP.en({
     quiz: [
       { q: "Converting an FP32 model to INT8 makes weight memory roughly…", o: ["1/4", "1/2", "the same", "2×"], ex: "32 bits → 8 bits: **a quarter**." },
       { q: "Any internet photos work equally well as INT8 calibration data.", ex: "Calibration measures **the value distribution of real inputs**. It must resemble your site data." },
-      { q: "After INT8, night recall dropped sharply. Calibration used only daytime photos. What first?", o: ["Recalibrate with representative data including night", "Switch to FP64", "Set the threshold to 0", "Stop night operation"], ex: "The calibration data **didn't represent the distribution**." },
+      { q: "After INT8, night recall dropped sharply. Calibration used only daytime photos. What first?", o: ["Recalibrate with data that includes night", "Switch the model to FP64 for precision", "Lower the confidence threshold to 0", "Swap to the FP32 model at night"], ex: "The calibration data **didn't represent the distribution**." },
       { q: "Keeping only accuracy-sensitive layers in FP16 and the rest in INT8 is called ___.", ex: "A **trade-off** between speed and accuracy." },
       { q: "Put the edge deployment steps in order", lines: ["Train the PyTorch model", "Export to ONNX and compare outputs", "Quantize to INT8 with representative data", "Re-measure accuracy on the same test set", "Measure latency on the board"], ex: "**Checking** at every step finds problems fast." }
     ],
@@ -43,8 +43,8 @@ LP.en({
     quiz: [
       { q: "Which number matters most for a robot that must stop when it sees an obstacle?", o: ["Per-frame latency", "Throughput at batch 64", "Model file size", "Training time"], ex: "**How fast** it goes from seeing to deciding is directly about safety." },
       { q: "Timing inference from the very first run is the most accurate.", ex: "The first runs are slow from memory allocation and setup. Measure after **warm-up**." },
-      { q: "The mean is 30 ms, but sometimes 120 ms shows up. What else should you look at?", o: ["Percentiles like p95 and p99", "Only the minimum", "File size", "GPU name"], ex: "**Tail latency** is what's dangerous for robots." },
-      { q: "Inference takes 15 ms but the whole pipeline takes 60 ms. Where do you look first?", o: ["Pre/postprocessing time (resize, NMS)", "Learning rate", "Data labels", "ROS domain ID"], ex: "The other 45 ms is **outside** the model. Time each stage." },
+      { q: "The mean is 30 ms, but sometimes 120 ms shows up. What else should you look at?", o: ["Percentiles like p95 and p99", "Only the minimum and the mean", "A single measurement", "The model's FLOPs"], ex: "**Tail latency** is what's dangerous for robots." },
+      { q: "Inference takes 15 ms but the whole pipeline takes 60 ms. Where do you look first?", o: ["Pre/postprocessing time (resize, NMS)", "The model's layer and parameter count", "The camera driver version", "The ROS domain ID setting"], ex: "The other 45 ms is **outside** the model. Time each stage." },
       { q: "A hot board lowering its clock speed is called thermal ___.", ex: "That's why you measure **over a long run**." }
     ],
     mission: "Time preprocessing, inference and postprocessing separately in a work (or homelab) inference pipeline and note which takes longest."
@@ -57,9 +57,9 @@ LP.en({
       { h: "Ops the NPU can't run", b: "Unsupported operations **fall back to the CPU**. Copying data back and forth between NPU and CPU can make it slower overall.\nSearch the conversion log for 'fallback' or 'not supported', then replace that op with a supported one or move it outside the model (into postprocessing)." }
     ],
     quiz: [
-      { q: "Where does an INT8 network usually run fastest for the same power?", o: ["NPU (Hexagon)", "One CPU core", "Disk", "Modem"], ex: "The NPU is built for neural nets, so it wins on **performance per watt**." },
+      { q: "Where does an INT8 network usually run fastest for the same power?", o: ["NPU (Hexagon)", "One CPU core", "GPU (Adreno)", "An MCU without a DSP"], ex: "The NPU is built for neural nets, so it wins on **performance per watt**." },
       { q: "If the NPU doesn't support an op, conversion always fails.", ex: "Usually just that part **falls back to the CPU**, which may be slower." },
-      { q: "After moving to the NPU it's slower than the CPU. What do you look for first in the conversion log?", o: ["The list of ops that fell back", "The model name", "Training epochs", "Camera resolution"], ex: "**Copy costs** from bouncing between NPU and CPU are a common cause." },
+      { q: "After moving to the NPU it's slower than the CPU. What do you look for first in the conversion log?", o: ["The list of ops that fell back", "The model's input size", "The quantization scheme name", "The board's memory capacity"], ex: "**Copy costs** from bouncing between NPU and CPU are a common cause." },
       { q: "Which service measures model speed on real Qualcomm devices from the cloud?", o: ["Qualcomm AI Hub", "GitHub Pages", "Docker Hub", "rosbag"], ex: "AI Hub compiles models and profiles them on devices." },
       { q: "To keep your ONNX model and still use the Qualcomm NPU, use ONNX Runtime's ___ execution provider.", ex: "`QNNExecutionProvider`." }
     ],

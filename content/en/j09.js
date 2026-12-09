@@ -11,7 +11,7 @@ LP.en({
     quiz: [
       { q: "What does **Inbetriebnahme** mean?", o: ["Commissioning", "Maintenance", "Fault", "Business trip"], ex: "in Betrieb nehmen = to put into operation. So **commissioning**." },
       { q: "What's 'circuit diagram' in German?", ex: "Plan = drawing. **Schaltplan** is the circuit diagram, Schaltschrank is the control cabinet (Schrank = cabinet)." },
-      { q: "What is an **Abnahme**?", o: ["The acceptance test where the customer checks and accepts", "Taking a part off", "Switching the power off", "Deleting the logs"], ex: "**Acceptance.** Done at the factory, it's a Werksabnahme (FAT)." },
+      { q: "What is an **Abnahme**?", o: ["The acceptance test where the customer checks and accepts", "The first switch-on and tuning (commissioning)", "Regular inspection and maintenance", "Removing a broken part"], ex: "**Acceptance.** Done at the factory, it's a Werksabnahme (FAT)." },
       { q: "What does \"Die Anlage läuft wieder.\" mean?", o: ["The system is running again", "The system has broken down", "The system has been ordered", "The system is too slow"], ex: "Anlage = system, läuft = runs, wieder = again." },
       { q: "A **Werksabnahme** is the test done after installation at the customer's site.", ex: "Werk = factory. It's the acceptance test (FAT) done **at the maker's site before shipping**." }
     ],
@@ -41,10 +41,10 @@ LP.en({
       { h: "Safety", b: "**der Not-Aus** emergency stop. Not (emergency) + aus (off). Signs also say Not-Halt\nExample: Bitte zuerst den Not-Aus drücken. (Please press the emergency stop first.)\n\n**die Sicherheit** safety\nExample: Sicherheit geht vor. (Safety comes first.)\nA line from an ad: \"Wartung, Fehlersuche und Störungsbeseitigung\" = maintenance, troubleshooting and fault clearance", tip: "The first word to recognise on site is **Not-Aus**. In a place you visit for the first time, find that button before anything else." }
     ],
     quiz: [
-      { q: "What does **Störung** mean?", o: ["Fault, malfunction", "Maintenance", "Safety", "Part"], ex: "stören = to disturb. A **Störung** is a fault or malfunction." },
+      { q: "What does **Störung** mean?", o: ["Fault, malfunction", "Maintenance, upkeep", "Safety, protection", "Spare part"], ex: "stören = to disturb. A **Störung** is a fault or malfunction." },
       { q: "What's 'remote maintenance' in German?", ex: "**fern** (far) + Wartung (maintenance). The same fern as in Fernseher (television)." },
       { q: "What is an **Ersatzteil**?", o: ["A spare part", "An emergency stop", "A work order", "A circuit diagram"], ex: "Ersatz (replacement) + Teil (part)." },
-      { q: "On site, what is the red button labelled **Not-Aus**?", o: ["The emergency stop", "Power on", "Door open", "Lighting"], ex: "Not = emergency, aus = off. It's also labelled Not-Halt." },
+      { q: "On site, what is the red button labelled **Not-Aus**?", o: ["The emergency stop", "Main power on", "Open the safety door", "Work lighting"], ex: "Not = emergency, aus = off. It's also labelled Not-Halt." },
       { q: "How does **Fehlersuche** split into two words?", o: ["Fehler (error) + Suche (search)", "Fehl (lack) + Ersuche (request)", "Fern (far) + Suche (search)", "Feld (field) + Sache (matter)"], ex: "Searching for the error = **troubleshooting**." }
     ],
     mission: "Put the name of a device you know into \"Wir haben eine Störung an ...\" and say it out loud three times."
@@ -60,7 +60,7 @@ LP.en({
       { q: "What does **Dauertest** mean?", o: ["Endurance test", "Quick test", "Final report", "Safety training"], ex: "Dauer = duration. A test that runs for a long time: an **endurance test**." },
       { q: "What's 'report' in German?", ex: "berichten = to report. **Bericht** = report." },
       { q: "What is a **Förderband**?", o: ["A conveyor belt", "A gripper", "A control cabinet", "A spare part"], ex: "fördern (to convey) + Band (belt)." },
-      { q: "What does \"Der Greifer nimmt das Paket vom Förderband.\" mean?", o: ["The gripper takes the parcel from the conveyor", "The gripper has broken down", "The parcel is in the warehouse", "The conveyor has stopped"], ex: "Greifer = gripper, nimmt = takes, Paket = parcel, vom Förderband = from the conveyor." },
+      { q: "What does \"Der Greifer nimmt das Paket vom Förderband.\" mean?", o: ["The gripper takes the parcel from the conveyor", "The gripper puts the parcel on the conveyor", "The conveyor carries the parcel to the warehouse", "The parcel fell off the conveyor"], ex: "Greifer = gripper, nimmt = takes, Paket = parcel, vom Förderband = from the conveyor." },
       { q: "**Lager** can mean 'warehouse' or 'bearing', depending on the context.", ex: "True. A Lagerhalle is a warehouse hall, a Kugellager is a ball bearing." }
     ],
     mission: "Think of a test you ran and say \"Der Dauertest läuft seit ... Stunden.\" with your number in it."
@@ -73,7 +73,7 @@ LP.en({
       { h: "Reading the conditions in an ad", b: "• \"Reisebereitschaft\" = willingness to travel. Often with a share next to it, such as \"bis zu 50 %\"\n• \"Führerschein Klasse B\" = a car driving licence\n• \"Bereitschaft zur Schichtarbeit\" = willing to work shifts\n• \"Einsätze beim Kunden vor Ort\" = jobs on site at the customer's\n**vor Ort** means 'on site' and appears very often.", tip: "That makes thirty-one words. It's fine if you can't build sentences yet. The goal for now is to **recognise** them in ads and on signs." }
     ],
     quiz: [
-      { q: "What does **Außendienst** mean?", o: ["Field service, work outside the office", "Office work", "Night work", "Holiday"], ex: "außen (outside) + Dienst (duty). Work inside the office is Innendienst." },
+      { q: "What does **Außendienst** mean?", o: ["Field service, work outside the office", "Office work, inside the company", "Shift work, night shifts", "Travel expenses"], ex: "außen (outside) + Dienst (duty). Work inside the office is Innendienst." },
       { q: "What's 'business trip' in German?", ex: "Dienst (duty) + Reise (trip)." },
       { q: "What does \"Führerschein Klasse B\" in an ad mean?", o: ["A car driving licence is needed", "Class B security clearance is needed", "German at level B is needed", "It's shift group B"], ex: "**Führerschein = driving licence.** It's in almost every field-role ad." },
       { q: "What is a **Nachtschicht**?", o: ["The night shift", "The early shift", "The lunch break", "Weekend work"], ex: "Nacht (night) + Schicht (shift)." },

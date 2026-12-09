@@ -11,7 +11,7 @@ LP.unit({
         { h: "Restart= 는 안전망이지 해결책이 아니에요", b: "`Restart=on-failure`는 죽으면 다시 살려요. 하지만 계속 죽었다 살아나면 진짜 원인은 그대로예요.\n`systemctl status`의 **재시작 횟수**와 로그를 보고 원인을 찾아야 해요. 66시간 연속 시험(soak test)에서 '재시작 0번'이 의미 있는 이유예요." }
       ],
       quiz: [
-        { t: "mc", q: "`.service` 파일을 고친 뒤 가장 먼저 해야 할 명령은?", o: ["systemctl daemon-reload", "reboot", "systemctl enable", "chmod +x"], a: 0, ex: "systemd가 바뀐 unit 파일을 **다시 읽게** 해야 해요. 그다음 restart." },
+        { t: "mc", q: "`.service` 파일을 고친 뒤 가장 먼저 해야 할 명령은?", o: ["systemctl daemon-reload", "systemctl restart capture", "systemctl enable capture", "journalctl -u capture"], a: 0, ex: "systemd가 바뀐 unit 파일을 **다시 읽게** 해야 해요. 그다음 restart." },
         { t: "fill", q: "부팅할 때 자동으로 시작되게 하려면 `systemctl ___ capture`.", o: ["enable", "start", "status", "mask"], a: 0, ex: "`start`는 지금 한 번, `enable`은 **부팅 때마다**. 둘 다 하려면 `enable --now`." },
         { t: "tf", q: "`Restart=on-failure`가 있으면 서비스가 자주 죽어도 문제를 찾을 필요가 없다.", a: false, ex: "재시작은 증상을 가릴 뿐이에요. 재시작 횟수가 늘면 **원인**을 찾아야 해요." },
         { t: "type", q: "실패한(failed) 서비스만 보는 명령의 마지막 옵션은? `systemctl list-units ___`", a: ["--failed"], ex: "`systemctl --failed`라고 줄여도 돼요." },
@@ -43,9 +43,9 @@ LP.unit({
         { h: "권한", b: "`ls -l`의 `rwxr-x---`는 주인/그룹/나머지의 읽기·쓰기·실행 권한이에요.\n장치 파일(`/dev/video0`, `/dev/ttyUSB0`)을 못 열면 권한 문제가 많아요. 사용자를 `video`, `dialout` 그룹에 넣어서 풀어요.\n`sudo`로 다 해결하는 습관은 위험해요." }
       ],
       quiz: [
-        { t: "mc", q: "녹화가 갑자기 멈췄어요. 가장 먼저 확인하기 좋은 것은?", o: ["df -h 로 디스크 공간", "ping 8.8.8.8", "uname -a", "history"], a: 0, ex: "녹화·로그·bag 파일이 디스크를 채우는 일이 아주 흔해요." },
+        { t: "mc", q: "녹화가 갑자기 멈췄어요. 가장 먼저 확인하기 좋은 것은?", o: ["df -h 로 디스크 공간", "ping 8.8.8.8 로 인터넷", "uname -a 로 커널 버전", "history 로 지난 명령"], a: 0, ex: "녹화·로그·bag 파일이 디스크를 채우는 일이 아주 흔해요." },
         { t: "tf", q: "`kill -9`는 프로그램에게 정리(파일 닫기 등)할 기회를 준다.", a: false, ex: "SIGKILL은 **즉시** 끝내요. 정리할 기회를 주는 건 기본 `kill`(SIGTERM)이에요." },
-        { t: "mc", q: "`/dev/ttyUSB0`(시리얼 장치)를 열 때 Permission denied가 나요. 알맞은 해결은?", o: ["사용자를 dialout 그룹에 넣는다", "모든 걸 sudo로 실행한다", "장치를 chmod 777 한다", "재부팅만 한다"], a: 0, ex: "시리얼 장치는 보통 `dialout` 그룹 권한이에요. `sudo usermod -aG dialout 사용자` 후 다시 로그인." },
+        { t: "mc", q: "`/dev/ttyUSB0`(시리얼 장치)를 열 때 Permission denied가 나요. 알맞은 해결은?", o: ["사용자를 dialout 그룹에 넣는다", "앞으로 모든 명령을 sudo로 실행한다", "장치 파일을 chmod 777 한다", "USB를 다른 포트에 꽂고 재부팅한다"], a: 0, ex: "시리얼 장치는 보통 `dialout` 그룹 권한이에요. `sudo usermod -aG dialout 사용자` 후 다시 로그인." },
         { t: "type", q: "폴더별 디스크 사용량을 사람이 읽기 쉽게 보는 명령: `___ -sh /data/*`", a: ["du"], ex: "**d**isk **u**sage. `df`는 디스크 전체 남은 공간이에요." },
         { t: "mc", q: "`-rwxr-x---` 에서 '그룹'의 권한은?", o: ["읽기 + 실행", "읽기 + 쓰기 + 실행", "권한 없음", "쓰기만"], a: 0, ex: "rwx(주인) r-x(그룹) ---(나머지)." }
       ],
@@ -63,7 +63,7 @@ LP.unit({
         { t: "fill", q: "내 장비에서 열려 있는(listen) TCP 포트와 프로그램 보기: `___ -tlnp`", o: ["ss", "ip", "df", "ps"], a: 0, ex: "`ss`(예전 `netstat`). -t TCP, -l listen, -n 숫자, -p 프로세스." },
         { t: "tf", q: "LTE 라우터 뒤에 있는 로봇은 사무실에서 사설 IP로 바로 접속할 수 있다.", a: false, ex: "사설 IP는 그 망 안에서만 보여요. **VPN**이나 포트 포워딩이 필요해요." },
         { t: "order", q: "'로봇에 SSH가 안 돼요' 확인 순서 (아래 층부터)", lines: ["로봇에 IP가 있는지 (ip a)", "같은 망 게이트웨이로 ping", "로봇 IP로 ping", "22번 포트가 열려 있는지 (nc -zv)"], ex: "아래 층(주소) → 경로 → 상대 → 포트 순서로 올라가요." },
-        { t: "mc", q: "방화벽(ufw/iptables)이 막고 있을 때 흔히 보이는 증상은?", o: ["ping은 되는데 특정 포트 연결만 시간 초과", "IP 주소가 없음", "디스크가 꽉 참", "CPU 100%"], a: 0, ex: "장비는 살아 있는데 **그 포트만** 막힌 모습이에요." }
+        { t: "mc", q: "방화벽(ufw/iptables)이 막고 있을 때 흔히 보이는 증상은?", o: ["ping은 되는데 특정 포트 연결만 시간 초과", "ping부터 전혀 안 되고 IP도 없음", "DNS 이름만 안 풀리고 IP로는 됨", "연결은 되는데 속도가 절반으로 떨어짐"], a: 0, ex: "장비는 살아 있는데 **그 포트만** 막힌 모습이에요." }
       ],
       mission: "현장 로봇의 네트워크 구조(로봇 → 라우터 → LTE → 서버)를 그림으로 그리고, 각 칸에 IP 대역과 NAT 위치를 적어보세요."
     },
@@ -75,10 +75,10 @@ LP.unit({
         { h: "로봇에서 주의할 3가지", b: "1) **장치**: 카메라는 `--device /dev/video0`로 넘겨요.\n2) **네트워크**: ROS 2 통신은 보통 `--network host`가 편해요.\n3) **데이터**: 컨테이너 안 파일은 지우면 사라져요. 녹화·로그는 `-v /data:/data`로 밖에 저장해요.", tip: "Jetson·Qualcomm 같은 ARM 보드는 **arm64** 이미지가 필요해요. PC(amd64)에서 만든 이미지는 그대로 안 돌아요." }
       ],
       quiz: [
-        { t: "mc", q: "이미지와 컨테이너의 관계로 맞는 것은?", o: ["이미지는 설계도, 컨테이너는 그걸 실행한 것", "둘은 같은 말", "컨테이너로 이미지를 만든다", "이미지는 실행 중인 프로세스"], a: 0, ex: "클래스와 객체의 관계와 비슷해요." },
+        { t: "mc", q: "이미지와 컨테이너의 관계로 맞는 것은?", o: ["이미지는 설계도, 컨테이너는 그걸 실행한 것", "컨테이너가 설계도, 이미지는 그걸 실행한 것", "둘은 이름만 다른 같은 것", "이미지는 컨테이너들을 묶은 폴더"], a: 0, ex: "클래스와 객체의 관계와 비슷해요." },
         { t: "tf", q: "컨테이너 안에 저장한 녹화 파일은 컨테이너를 지워도 남는다.", a: false, ex: "볼륨(`-v`)으로 밖에 저장하지 않으면 **같이 사라져요**." },
         { t: "fill", q: "컨테이너에 USB 카메라를 넘기기: `docker run --___ /dev/video0 capture`", o: ["device", "volume", "env", "name"], a: 0, ex: "`--device`로 장치 파일을 넘겨요." },
-        { t: "mc", q: "PC(amd64)에서 만든 이미지가 Qualcomm 보드에서 'exec format error'로 안 돌아요. 원인은?", o: ["CPU 아키텍처가 달라서 (arm64 필요)", "메모리 부족", "네트워크 문제", "디스크 권한"], a: 0, ex: "`docker buildx`로 **arm64** 이미지를 만들어야 해요." },
+        { t: "mc", q: "PC(amd64)에서 만든 이미지가 Qualcomm 보드에서 'exec format error'로 안 돌아요. 원인은?", o: ["CPU 아키텍처가 달라서 (arm64 필요)", "보드 메모리가 부족해서 (OOM)", "이미지를 받다가 네트워크가 끊겨서", "실행 파일에 실행 권한(x)이 없어서"], a: 0, ex: "`docker buildx`로 **arm64** 이미지를 만들어야 해요." },
         { t: "type", q: "실행 중인 컨테이너 목록을 보는 명령은?", a: ["docker ps"], ex: "멈춘 것까지 보려면 `docker ps -a`." }
       ],
       mission: "홈랩에서 아무 이미지(`hello-world`나 `python:3.12`)를 받아 실행하고, `-v`로 폴더를 연결해 파일이 밖에 남는지 확인해보세요."

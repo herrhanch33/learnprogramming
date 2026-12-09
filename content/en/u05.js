@@ -10,7 +10,7 @@ LP.en({
     ],
     quiz: [
       { q: "In a ROS robot body frame, which way does the **x axis** point?", o: ["Forward", "Left", "Up", "Right"], ex: "ROS standard (REP 103): **x forward, y left, z up**." },
-      { q: "Where is an object at (0, 1, 0) relative to the robot?", o: ["1 m to the robot's left", "1 m in front", "1 m above", "1 m to the right"], ex: "Positive y = **left**." },
+      { q: "Where is an object at (0, 1, 0) relative to the robot?", o: ["1 m to the robot's left", "1 m in front of the robot", "1 m above the robot", "1 m to the robot's right"], ex: "Positive y = **left**." },
       { q: "In a camera optical frame, which direction does the lens look?", ex: "Cameras have **z forward**, x right, y down. Different from the robot body frame, so watch out!" },
       { q: "The coordinates of the same object depend on which frame you view it from.", ex: "That's why coordinates always travel with **a frame name**." },
       { q: "In a right-handed system, if thumb = x and index finger = y, the middle finger is…", o: ["z", "-x", "-y", "the origin"], ex: "With all three fingers at right angles, the middle finger is **z**." }
@@ -41,7 +41,7 @@ LP.en({
       { h: "Quaternions (just know the name)", b: "ROS messages store rotation as a **quaternion**: four numbers `(x, y, z, w)`.\nRather than computing them by hand, **convert with a library**.\nNo rotation is `(0, 0, 0, 1)`.", tip: "`sin` and `cos` take radians. `math.sin(90)` is 90 radians, not 90 degrees!" }
     ],
     quiz: [
-      { q: "How many radians is 180°?", o: ["π (about 3.14)", "180", "2π", "π/2"], ex: "**π rad = 180°**. Remember this and you can work out the rest." },
+      { q: "How many radians is 180°?", o: ["π (about 3.14)", "180 (same as degrees)", "2π (about 6.28)", "π/2 (about 1.57)"], ex: "**π rad = 180°**. Remember this and you can work out the rest." },
       { q: "A robot turning left in place is which rotation?", o: ["Yaw", "Roll", "Pitch", "Zoom"], ex: "Rotation about the z (up) axis = **yaw**." },
       { q: "About how many radians is 90°?", ex: "π/2 ≈ **1.57**" },
       { q: "Python's `math.sin()` expects angles in degrees.", ex: "It expects **radians**: `math.sin(math.radians(30))`." },
@@ -58,7 +58,7 @@ LP.en({
     ],
     quiz: [
       { q: "Viewed as a matrix, how many rows does a 640×480 grayscale image have?", o: ["480 rows", "640 rows", "307,200 rows", "3 rows"], ex: "Image sizes are usually said as **width×height**, but as a matrix it's **rows (height) = 480, columns (width) = 640**." },
-      { q: "Multiplying a vector by a matrix is like…", o: ["a machine that rotates or stretches the vector", "sorting numbers", "compressing a file", "generating random numbers"], ex: "Matrix = **linear transformation**." },
+      { q: "Multiplying a vector by a matrix is like…", o: ["a machine that rotates or stretches the vector", "a machine that sorts numbers by size", "a machine that compresses data", "a machine that makes random numbers"], ex: "Matrix = **linear transformation**." },
       { q: "Matrix multiplication always gives the same result if you swap the order.", ex: "Usually **A×B ≠ B×A**. Rotate-then-move ≠ move-then-rotate." },
       { q: "In 3D robotics, what size is the matrix that holds rotation and translation together?", ex: "**4×4 homogeneous transform**: 3×3 rotation + 3×1 translation + a bottom row [0 0 0 1]." },
       { q: "Multiply the 2D 90° rotation matrix [[0,-1],[1,0]] by (1, 0). The result?", ex: "Row 1: 0×1 + -1×0 = 0; row 2: 1×1 + 0×0 = 1 → **(0, 1)**." }
@@ -77,7 +77,7 @@ LP.en({
       { q: "What's the mean of 2, 4, 6?", ex: "(2+4+6) / 3 = **4**" },
       { q: "In a normal distribution, roughly what share falls within mean ± 2σ?", ex: "1σ ≈ 68%, **2σ ≈ 95%**, 3σ ≈ 99.7%." },
       { q: "Measuring the same thing many times and averaging reduces the effect of noise.", ex: "Random errors **cancel each other out**." },
-      { q: "An AI outputs 'person: 0.85'. That means…", o: ["85% confidence that it's a person", "It's 100% a person", "There are 85 people", "A person is 85 cm ahead"], ex: "**Confidence**. You decide using a threshold." }
+      { q: "An AI outputs 'person: 0.85'. That means…", o: ["85% confidence that it's a person", "85% of the image is a person", "There are 85 people in view", "A person is 85 cm ahead"], ex: "**Confidence**. You decide using a threshold." }
     ],
     mission: "Measure the same object's length 5 times with a ruler and compute the mean and spread. Measurements have noise too!"
   }
