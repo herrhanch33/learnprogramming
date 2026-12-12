@@ -21,7 +21,7 @@ const TIERS = {
   job: { 1: { name: () => t('jobT1'), desc: () => t('jobT1d') }, 2: { name: () => t('jobT2'), desc: () => t('jobT2d') } }
 };
 const COLORS = { u1: '#7b61ff', u2: '#2f9e44', u3: '#1c7ed6', u4: '#5c6b7a', u5: '#e8590c', u6: '#0ca678', u7: '#3b5bdb', u8: '#c2255c',
-  u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4',
+  u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4', u19: '#c2255c',
   m1: '#1971c2', m2: '#c2410c', m3: '#6741d9', m4: '#087f5b',
   j1: '#2b8a3e', j2: '#1864ab', j3: '#5f3dc4', j4: '#c2255c', j5: '#e8590c', j6: '#0b7285', j7: '#a61e4d', j8: '#e67700', j9: '#495057' };
 // 세 앱이 같은 사이트(herrhanch33.github.io)의 옆 폴더라서 진도를 함께 읽을 수 있어요.
@@ -766,6 +766,7 @@ function vLearnCard() {
   h += `<article class="lcard pop" style="border-top:6px solid ${u.color}"><span class="badge" style="color:${u.color};background:color-mix(in srgb,${u.color} 12%,transparent)">${esc(t('concept', { i: Q.card + 1, n }))}${l.alt ? ' · ' + esc(l.alt) : ''}</span>
     <h2>${md(c.h)}</h2>${c.b ? `<div class="body">${md(c.b)}</div>` : ''}${codeBlock(c.code, c.wrap)}
     ${runCode(c, u) ? `<button class="runbtn" data-act="runCard">${esc(t('runTry'))}</button>` : ''}
+    ${c.copy && c.code ? `<button class="runbtn" data-act="copyCard">${esc(t('copyTpl'))}</button>` : ''}
     ${c.tip ? `<div class="tipbox">💡 ${md(c.tip)}</div>` : ''}
     <button class="askbtn" data-act="askCard">${esc(t('easier'))}</button></article>`;
   h += `<div class="navrow"><button class="ghost" style="margin:0" data-act="cardPrev" ${Q.card ? '' : 'disabled'}>${esc(t('prev'))}</button>
@@ -1381,6 +1382,7 @@ document.addEventListener('click', async e => {
     case 'reveal': cur().cover = false; render(); break;
     case 'notes': if (LBY[id]) openSheet({ kind: 'notes', title: LBY[id].title, lessonId: id, focus: b.dataset.k != null ? +b.dataset.k : -1 }); break;
     case 'teach': if (Q && Q.lesson) openSheet({ kind: 'ask', title: t('teachT'), text: promptTeach(Q.lesson) }); break;
+    case 'copyCard': { const ok = await copyText(Q.lesson.learn[Q.card].code); toast(ok ? t('copied') : t('copyFail')); break; }
     case 'runCard': openRun(runCode(Q.lesson.learn[Q.card], Q.lesson.unit)); break;
     case 'runQ': openRun(runCode(cur().q, QBY[cur().q.id].unit)); break;
     case 'playground': openSheet({ kind: 'run', title: t('playT'), code: t('playCode'), orig: t('playCode'), free: true }); break;
