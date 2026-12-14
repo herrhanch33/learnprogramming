@@ -21,8 +21,8 @@ const TIERS = {
   job: { 1: { name: () => t('jobT1'), desc: () => t('jobT1d') }, 2: { name: () => t('jobT2'), desc: () => t('jobT2d') } }
 };
 const COLORS = { u1: '#7b61ff', u2: '#2f9e44', u3: '#1c7ed6', u4: '#5c6b7a', u5: '#e8590c', u6: '#0ca678', u7: '#3b5bdb', u8: '#c2255c',
-  u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4', u19: '#c2255c',
-  m1: '#1971c2', m2: '#c2410c', m3: '#6741d9', m4: '#087f5b',
+  u9: '#9c36b5', u10: '#495057', u11: '#d9480f', u12: '#2b8a3e', u13: '#364fc7', u14: '#a61e4d', u15: '#0b7285', u16: '#e67700', u17: '#343a40', u18: '#5f3dc4', u19: '#c2255c', u20: '#b7410e',
+  m1: '#1971c2', m2: '#c2410c', m3: '#6741d9', m4: '#087f5b', m5: '#2f9e44', m6: '#1864ab',
   j1: '#2b8a3e', j2: '#1864ab', j3: '#5f3dc4', j4: '#c2255c', j5: '#e8590c', j6: '#0b7285', j7: '#a61e4d', j8: '#e67700', j9: '#495057' };
 // 세 앱이 같은 사이트(herrhanch33.github.io)의 옆 폴더라서 진도를 함께 읽을 수 있어요.
 const SIB = /\/learnprogramming\//.test(location.pathname) ? '../' : 'https://herrhanch33.github.io/';
